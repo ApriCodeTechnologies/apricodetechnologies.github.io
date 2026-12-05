@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Crack the Code · ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{background:linear-gradient(#ffe6d0,#ffc09e 60%,#ff9d7a) fixed;min-height:100vh;min-height:100dvh}
+#app{max-width:520px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{flex:1;margin:0;font-size:24px;font-weight:900}
+.info{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+.info span{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:4px 12px;box-shadow:0 3px 0 var(--ink)}
+#hint{min-height:22px;text-align:center;font-weight:900;color:#7a2a14}
+#rows{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:3px solid var(--ink);border-radius:16px;background:rgba(255,255,255,.55);flex:none}
+.row.cur{background:#ffe27a;box-shadow:0 4px 0 var(--ink)}
+.no{width:20px;font-weight:900;color:#9a5a42;text-align:center}
+.tiles{display:flex;gap:6px;flex:1;justify-content:center}
+.tiles i{width:50px;height:46px;border:3px solid var(--ink);border-radius:12px;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:26px}
+.row.done .tiles i{animation:flip .35s both}
+.row.done .tiles i:nth-child(2){animation-delay:.06s}.row.done .tiles i:nth-child(3){animation-delay:.12s}.row.done .tiles i:nth-child(4){animation-delay:.18s}
+@keyframes flip{from{transform:rotateX(90deg)}to{transform:none}}
+.pegs{display:grid;grid-template-columns:repeat(2,16px);gap:4px}
+.pegs b{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:#f3e2d3}
+.pegs b.g{background:#4cd97b;animation:pop .3s both}
+.pegs b.y{background:#ffc21a;animation:pop .3s both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.shake{animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.k{font:inherit;font-weight:900;font-size:26px;color:var(--ink);border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:10px 0;cursor:pointer;transition:transform .06s,box-shadow .06s}
+.k:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.k.ok{background:var(--coral);color:#fff}.k.del{background:var(--sun)}
+.k.used{opacity:.35}
+.legend{display:flex;gap:10px;justify-content:center;font-weight:800;font-size:13px;color:#7a4a38}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);vertical-align:-2px;margin-right:4px}
+.how{text-align:left;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Crack the Code</h1>
+    <button class="ib" id="hb" aria-label="Hint">💡</button>
+    <button class="ib" id="rs" aria-label="New game">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="info"><span id="tr">Try 1/10</span><span id="bs">Best: –</span></div>
+  <div id="hint"></div>
+  <div id="rows"></div>
+  <div class="legend"><span><b style="background:#4cd97b"></b>right place</span><span><b style="background:#ffc21a"></b>wrong place</span></div>
+  <div id="pad"></div>
+</div>
+
+<div class="ov show" id="menu"><div class="card">
+  <h2>Crack the Code</h2>
+  <p>Guess the secret 4-digit code. After each try you get clues:</p>
+  <p class="how">🟢 a right digit in the right place<br>🟡 a right digit in the wrong place</p>
+  <div class="seg" id="seg"><button>Easy<br>12 tries</button><button>Medium<br>10 tries</button><button>Hard<br>9 tries</button></div>
+  <p id="note" style="font-size:13px"></p>
+  <button class="big" id="go">Play</button>
+  <a class="lnk" href="./">← Back to ApriCode Games</a>
+</div></div>
+
+<div class="ov" id="end"><div class="card">
+  <h2 id="eT"></h2><p id="eM"></p>
+  <button class="big" id="again">Play again</button>
+  <button class="big alt" id="chg">Change difficulty</button>
+  <a class="lnk" href="./">← ApriCode Games</a>
+</div></div>
+
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const DIFF=[{tries:12,uniq:true,note:'Every digit is different.'},{tries:10,uniq:true,note:'Every digit is different.'},{tries:9,uniq:false,note:'Digits can repeat, like 4 4 7 1.'}];
+let diff=parseInt(LS.g('cc_diff','1'),10);if(!(diff>=0&&diff<=2))diff=1;
+
+/* ---------- rules ---------- */
+function makeCode(uniq){
+  if(uniq){const d=[0,1,2,3,4,5,6,7,8,9];for(let i=9;i>0;i--){const j=(Math.random()*(i+1))|0;[d[i],d[j]]=[d[j],d[i]]}return d.slice(0,4)}
+  const o=[];for(let i=0;i<4;i++)o.push((Math.random()*10)|0);return o;
+}
+function score(s,g){
+  let bulls=0;const cs=new Array(10).fill(0),cg=new Array(10).fill(0);
+  for(let i=0;i<4;i++){if(s[i]===g[i])bulls++;else{cs[s[i]]++;cg[g[i]]++}}
+  let cows=0;for(let d=0;d<10;d++)cows+=Math.min(cs[d],cg[d]);
+  return{bulls,cows};
+}
+
+/* ---------- ui ---------- */
+let secret=[],cur=[],tryNo=0,over=true,hintUsed=false,rowEls=[];
+const rowsEl=$('rows'),pad=$('pad');
+const bestKey=()=>'cc_best_'+diff;
+function best(){const v=parseInt(LS.g(bestKey(),''),10);return v>0?v:null}
+function buildRows(){
+  rowsEl.innerHTML='';rowEls=[];
+  for(let r=0;r<DIFF[diff].tries;r++){
+    const el=document.createElement('div');el.className='row';
+    el.innerHTML='<span class="no">'+(r+1)+'</span><div class="tiles"><i></i><i></i><i></i><i></i></div><div class="pegs"><b></b><b></b><b></b><b></b></div>';
+    rowsEl.appendChild(el);rowEls.push(el);
+  }
+}
+function showCur(){
+  rowEls.forEach((e,i)=>e.classList.toggle('cur',i===tryNo&&!over));
+  const el=rowEls[tryNo];if(!el)return;
+  el.querySelectorAll('.tiles i').forEach((t,i)=>{t.textContent=cur[i]!==undefined?cur[i]:''});
+  el.scrollIntoView({block:'nearest'});
+  $('tr').textContent='Try '+Math.min(tryNo+1,DIFF[diff].tries)+'/'+DIFF[diff].tries;
+  markKeys();
+}
+function markKeys(){pad.querySelectorAll('.k[data-d]').forEach(k=>k.classList.toggle('used',DIFF[diff].uniq&&cur.includes(+k.dataset.d)))}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function press(d){
+  if(over||cur.length>=4)return;
+  if(DIFF[diff].uniq&&cur.includes(d)){AP.sfx.bad();shake(rowEls[tryNo]);return}
+  cur.push(d);AP.tone(380+d*40,.07,'triangle',.1);showCur();
+}
+function del(){if(over||!cur.length)return;cur.pop();AP.sfx.tap();showCur()}
+function submit(){
+  if(over)return;
+  if(cur.length<4){AP.sfx.bad();shake(rowEls[tryNo]);AP.vib(30);return}
+  const sc=score(secret,cur),el=rowEls[tryNo];
+  el.classList.remove('cur');el.classList.add('done');
+  const pegs=el.querySelectorAll('.pegs b');
+  for(let i=0;i<4;i++){const p=pegs[i];p.className=i<sc.bulls?'g':i<sc.bulls+sc.cows?'y':'';if(p.className)p.style.animationDelay=(.25+i*.08)+'s'}
+  AP.sfx.pop();
+  tryNo++;cur=[];
+  if(sc.bulls===4){win();return}
+  if(tryNo>=DIFF[diff].tries){lose();return}
+  showCur();
+}
+function win(){
+  over=true;showCur();
+  const n=tryNo,b=best(),rec=b===null||n<b;if(rec)LS.s(bestKey(),n);
+  $('bs').textContent='Best: '+(best()||'–');
+  setTimeout(()=>{
+    AP.sfx.win();AP.confetti(140);AP.vib([50,40,50,40,120]);
+    $('eT').textContent='🎉 Code cracked!';
+    $('eM').textContent='You solved '+secret.join(' ')+' in '+n+(n===1?' try':' tries')+(rec?' · New best!':'');
+    $('end').classList.add('show');
+  },900);
+}
+function lose(){
+  over=true;showCur();
+  setTimeout(()=>{
+    AP.sfx.lose();
+    $('eT').textContent='😵 Out of tries';
+    $('eM').textContent='The secret code was '+secret.join(' ')+'.';
+    $('end').classList.add('show');
+  },900);
+}
+function newGame(){
+  secret=makeCode(DIFF[diff].uniq);cur=[];tryNo=0;over=false;hintUsed=false;
+  $('hint').textContent='';$('hb').style.opacity=1;$('bs').textContent='Best: '+(best()||'–');
+  $('end').classList.remove('show');$('menu').classList.remove('show');
+  buildRows();showCur();
+}
+function hint(){
+  if(over||hintUsed)return;hintUsed=true;$('hb').style.opacity=.35;
+  const d=secret[(Math.random()*4)|0];$('hint').textContent='💡 The code contains a '+d;AP.sfx.good();
+}
+// keypad
+for(const d of [1,2,3,4,5,6,7,8,9,'del',0,'ok']){
+  const b=document.createElement('button');b.className='k'+(d==='del'?' del':d==='ok'?' ok':'');
+  b.textContent=d==='del'?'⌫':d==='ok'?'✓':d;if(typeof d==='number')b.dataset.d=d;
+  b.setAttribute('aria-label',d==='del'?'Delete':d==='ok'?'Submit guess':'Digit '+d);
+  b.addEventListener('click',()=>{if(d==='del')del();else if(d==='ok')submit();else press(d)});pad.appendChild(b);
+}
+window.addEventListener('keydown',e=>{
+  if($('menu').classList.contains('show')||$('end').classList.contains('show'))return;
+  if(/^[0-9]$/.test(e.key))press(+e.key);else if(e.key==='Backspace')del();else if(e.key==='Enter')submit();
+});
+// menu
+[...$('seg').children].forEach((x,i)=>x.addEventListener('click',()=>{diff=i;LS.s('cc_diff',i);markSeg()}));
+function markSeg(){[...$('seg').children].forEach((x,i)=>x.classList.toggle('sel',i===diff));const b=best();$('note').textContent=DIFF[diff].note+(b?' Best: '+b+' tries.':'')}
+$('go').addEventListener('click',newGame);$('again').addEventListener('click',newGame);
+$('chg').addEventListener('click',()=>{over=true;$('end').classList.remove('show');$('menu').classList.add('show');markSeg()});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))newGame()});
+$('hb').addEventListener('click',hint);
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});
+markSeg();snd();buildRows();AP.autoTap();
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
