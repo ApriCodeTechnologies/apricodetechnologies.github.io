@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>X and O · ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom))}
+.plr{display:flex;gap:10px}
+.pc{flex:1;display:flex;gap:10px;align-items:center;background:var(--glass);border:2px solid transparent;border-radius:20px;padding:10px 12px;box-shadow:var(--shadow);opacity:.7;transition:.25s;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pc.on{opacity:1;background:#fff;border-color:var(--acc);transform:translateY(-2px);box-shadow:0 10px 24px rgba(255,93,143,.28)}
+.pc b{display:block;font-size:15px;font-weight:700;line-height:1.2}
+.pc small{font-weight:600;font-size:12px;color:var(--mute)}
+#msg{text-align:center;font-weight:700;font-size:17px;min-height:26px}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center}
+
+.mk{width:34px;height:34px;flex:none}
+#bw{display:grid;place-items:center;flex:1;align-content:center}
+#board{position:relative;width:min(100%,calc(100dvh - 340px),460px);min-width:260px;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;padding:10px;background:rgba(255,255,255,.55);border:1px solid var(--edge);border-radius:30px;box-shadow:var(--shadow-lg)}
+.cell{background:#fff;border:0;border-radius:20px;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 4px 10px rgba(120,60,120,.12);transition:background .15s,transform .1s}
+.cell:active{transform:scale(.94)}
+.cell.win{background:#fff4c2;box-shadow:0 0 0 3px #ffc21a,0 8px 18px rgba(255,194,26,.4);animation:pls .45s ease-in-out infinite alternate}
+@keyframes pls{to{transform:scale(1.06)}}
+.cell svg{width:70%;height:70%;overflow:visible}
+.x path{stroke:#ff5d8f;stroke-width:14;stroke-linecap:round;fill:none;stroke-dasharray:90;stroke-dashoffset:90;animation:draw .26s ease-out forwards}
+.x path+path{animation-delay:.16s}
+.o circle{stroke:#7c5cff;stroke-width:14;fill:none;stroke-dasharray:190;stroke-dashoffset:190;animation:draw .4s ease-out forwards;transform:rotate(-90deg);transform-origin:50% 50%}
+@keyframes draw{to{stroke-dashoffset:0}}
+.mk .x path,.mk .o circle{animation:none;stroke-dashoffset:0}
+#dr{font-weight:600;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>X and O</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="plr">
+    <div class="pc" id="p1"><svg class="mk" viewBox="0 0 100 100"><g class="x"><path d="M20 20L80 80"/><path d="M80 20L20 80"/></g></svg><div><b id="n1">You</b><small>Wins: <span id="s1">0</span></small></div></div>
+    <div class="pc" id="p2"><svg class="mk" viewBox="0 0 100 100"><g class="o"><circle cx="50" cy="50" r="30"/></g></svg><div><b id="n2">Robot</b><small>Wins: <span id="s2">0</span></small></div></div>
+  </div>
+  <div id="msg"></div>
+  <div id="bw"><div id="board" role="grid" aria-label="Game board"></div></div>
+  <div class="bar"><span id="dr">Draws: 0</span><button class="big alt sm" id="bMode" style="width:auto">🎮 Change mode</button></div>
+</div>
+
+<div class="ov show" id="menu"><div class="card">
+  <h2>X and O</h2>
+  <p>Get three in a row to win!</p>
+  <button class="big" id="vsBot">🤖 Play vs Robot</button>
+  <div class="seg" id="seg"><button>Easy</button><button>Medium</button><button>Hard</button></div>
+  <button class="big alt" id="vs2">👥 2 Players · same phone</button>
+  <a class="lnk" href="./">← Back to ApriCode Games</a>
+</div></div>
+
+<div class="ov" id="end"><div class="card">
+  <h2 id="eT"></h2><p id="eM"></p>
+  <button class="big" id="again">Play again</button>
+  <button class="big alt" id="chg">Change mode</button>
+  <a class="lnk" href="./">← ApriCode Games</a>
+</div></div>
+
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const XS='<svg viewBox="0 0 100 100" class="x"><path d="M20 20L80 80"/><path d="M80 20L20 80"/></svg>';
+const OS='<svg viewBox="0 0 100 100" class="o"><circle cx="50" cy="50" r="30"/></svg>';
+
+/* ---------- rules and robot ---------- */
+function winner(b){for(const l of LINES){if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[0]]===b[l[2]])return{p:b[l[0]],l}}return null}
+function minimax(b,p,me,d){
+  const w=winner(b);if(w)return w.p===me?10-d:d-10;
+  let any=false,best=p===me?-99:99;
+  for(let i=0;i<9;i++){
+    if(b[i])continue;any=true;b[i]=p;const s=minimax(b,3-p,me,d+1);b[i]=0;
+    if(p===me){if(s>best)best=s}else if(s<best)best=s;
+  }
+  return any?best:0;
+}
+function pick(b,me,rnd){
+  const m=[];for(let i=0;i<9;i++)if(!b[i])m.push(i);
+  if(Math.random()<rnd)return m[(Math.random()*m.length)|0];
+  let best=-99,bm=[];
+  for(const i of m){b[i]=me;const s=minimax(b,3-me,me,1);b[i]=0;if(s>best){best=s;bm=[i]}else if(s===best)bm.push(i)}
+  return bm[(Math.random()*bm.length)|0];
+}
+
+/* ---------- ui ---------- */
+let b=new Array(9).fill(0),turn=1,over=true,busy=false,mode='bot',starter=2,scores=[0,0,0],gen=0;
+let diff=parseInt(LS.g('xo_diff','1'),10);if(!(diff>=0&&diff<=2))diff=1;
+const RND=[.5,.2,0];
+const board=$('board'),cells=[];
+for(let i=0;i<9;i++){const c=document.createElement('button');c.className='cell';c.setAttribute('aria-label','Row '+(((i/3)|0)+1)+', column '+(i%3+1));c.dataset.i=i;board.appendChild(c);cells.push(c)}
+board.addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)tap(+c.dataset.i)});
+function names(){
+  $('n1').textContent=mode==='bot'?'You':'Player 1';$('n2').textContent=mode==='bot'?'Robot':'Player 2';
+  $('s1').textContent=scores[0];$('s2').textContent=scores[1];$('dr').textContent='Draws: '+scores[2];
+}
+function turnUI(){
+  $('p1').classList.toggle('on',!over&&turn===1);$('p2').classList.toggle('on',!over&&turn===2);
+  if(over)return;
+  $('msg').textContent=mode==='bot'?(turn===1?'Your turn (X)':'Robot is thinking…'):('Player '+turn+'’s turn ('+(turn===1?'X':'O')+')');
+}
+function tap(i){if(over||busy||b[i]||(mode==='bot'&&turn===2))return;place(i)}
+function place(i){
+  b[i]=turn;cells[i].innerHTML=turn===1?XS:OS;cells[i].setAttribute('aria-label',cells[i].getAttribute('aria-label')+', '+(turn===1?'X':'O'));
+  if(turn===1)AP.tone(480,.1,'triangle',.12,0,640);else AP.tone(360,.12,'sine',.12,0,520);
+  AP.vib(10);
+  const w=winner(b);
+  if(w){finish(w);return}
+  if(b.every(Boolean)){finish(null);return}
+  turn=3-turn;turnUI();
+  if(mode==='bot'&&turn===2)botTurn();
+}
+function botTurn(){
+  busy=true;turnUI();const g0=gen;
+  setTimeout(()=>{if(g0!==gen)return;busy=false;place(pick(b.slice(),2,RND[diff]))},500);
+}
+function finish(w){
+  over=true;busy=true;turnUI();const g0=gen;
+  let t;
+  if(w){
+    w.l.forEach(i=>cells[i].classList.add('win'));scores[w.p-1]++;
+    t=mode==='bot'?(w.p===1?'🎉 You win!':'🤖 Robot wins!'):('🎉 Player '+w.p+' wins!');
+  }else{scores[2]++;t='🤝 It’s a draw!'}
+  names();$('msg').textContent=t.replace(/^\S+\s/,'');
+  setTimeout(()=>{
+    if(g0!==gen)return;
+    if(w&&(mode==='two'||w.p===1)){AP.sfx.win();AP.confetti(140);AP.vib([50,40,50,40,120])}
+    else if(w)AP.sfx.lose();else AP.tone(300,.3,'triangle',.1,0,240);
+    $('eT').textContent=t;$('eM').textContent=mode==='bot'?'You '+scores[0]+' – '+scores[1]+' Robot':'Player 1: '+scores[0]+' – Player 2: '+scores[1];
+    $('end').classList.add('show');
+  },1000);
+}
+function newGame(){
+  gen++;b.fill(0);cells.forEach(c=>{c.innerHTML='';c.classList.remove('win');c.setAttribute('aria-label','Row '+(((+c.dataset.i/3)|0)+1)+', column '+(+c.dataset.i%3+1))});
+  over=false;busy=false;starter=3-starter;turn=starter;$('end').classList.remove('show');turnUI();
+  if(mode==='bot'&&turn===2)botTurn();
+}
+function startMode(m){mode=m;scores=[0,0,0];starter=2;names();$('menu').classList.remove('show');newGame()}
+function showMenu(){gen++;over=true;busy=false;$('end').classList.remove('show');$('menu').classList.add('show');turnUI()}
+$('vsBot').addEventListener('click',()=>startMode('bot'));
+$('vs2').addEventListener('click',()=>startMode('two'));
+[...$('seg').children].forEach((x,i)=>x.addEventListener('click',()=>{diff=i;LS.s('xo_diff',i);markSeg()}));
+function markSeg(){[...$('seg').children].forEach((x,i)=>x.classList.toggle('sel',i===diff))}
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))newGame()});
+$('again').addEventListener('click',newGame);
+$('bMode').addEventListener('click',showMenu);$('chg').addEventListener('click',showMenu);
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});
+markSeg();snd();names();AP.autoTap();
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
