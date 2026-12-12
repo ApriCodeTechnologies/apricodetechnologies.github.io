@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ApriCode Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="theme.css">
+<style>
+main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.word{height:52px;width:auto;display:block;cursor:pointer;border-radius:14px;transition:transform .15s}
+.word:active{transform:scale(.94) rotate(-2deg)}
+.hello{margin:22px 2px 0;font-size:15px;font-weight:600;color:var(--mute)}
+.title{margin:2px 2px 0;font-size:30px;line-height:1.12;font-weight:800;letter-spacing:-.03em}
+.title span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* featured banner */
+.hero{position:relative;display:flex;align-items:center;gap:14px;margin-top:20px;padding:20px 18px;border-radius:30px;color:#fff;text-decoration:none;overflow:hidden;background:linear-gradient(135deg,#ff5d8f 0%,#ff8a5c 60%,#ffb27f 100%);box-shadow:0 18px 40px rgba(255,93,143,.38);transition:transform .12s;animation:rise .6s cubic-bezier(.2,1.2,.4,1) both}
+.hero:active{transform:scale(.97)}
+.hero::before{content:"";position:absolute;right:-50px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.18)}
+.hero::after{content:"";position:absolute;right:40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero .txt{position:relative;z-index:1;flex:1}
+.hero small{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.25);padding:4px 10px;border-radius:999px}
+.hero h2{margin:8px 0 2px;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.hero p{margin:0 0 14px;font-size:13.5px;font-weight:500;opacity:.92}
+.hero .go{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#e8456f;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;box-shadow:0 6px 16px rgba(120,20,60,.25)}
+.hero .pic{position:relative;z-index:1;width:104px;height:104px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px) rotate(3deg)}}
+
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:28px 4px 12px}
+.sec h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.sec span{font-size:13px;font-weight:600;color:var(--mute)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gc{position:relative;display:flex;flex-direction:column;gap:2px;padding:9px 9px 14px;border-radius:26px;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow);color:inherit;text-decoration:none;transition:transform .12s,box-shadow .12s;animation:rise .55s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*60ms + 120ms)}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.95)}to{opacity:1;transform:none}}
+a.gc:active{transform:scale(.95);box-shadow:0 4px 12px rgba(120,60,120,.14)}
+.art{position:relative;height:112px;border-radius:19px;display:grid;place-items:center;margin-bottom:9px;overflow:hidden}
+.art::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 15%,rgba(255,255,255,.55),transparent 55%)}
+.art>*{position:relative;z-index:1}
+.em{font-size:56px;line-height:1;display:inline-block;animation:wob 2.8s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(80,30,60,.25))}
+@keyframes wob{50%{transform:rotate(7deg) scale(1.07)}}
+.art svg{filter:drop-shadow(0 5px 6px rgba(60,20,60,.22))}
+.gc b{font-size:16px;font-weight:700;padding:0 5px;letter-spacing:-.01em}
+.gc small{font-size:12px;font-weight:500;color:var(--mute);padding:0 5px;line-height:1.35}
+.tag{position:absolute;top:16px;left:16px;z-index:2;font-size:10.5px;font-weight:700;letter-spacing:.04em;background:rgba(255,255,255,.88);color:var(--ink);padding:3px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(60,20,60,.15)}
+.gc.soon{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;background:rgba(255,255,255,.35);border-style:dashed;border-color:rgba(59,35,64,.2);box-shadow:none;padding:14px 16px}
+.gc.soon .art{height:54px;width:54px;margin:0;background:rgba(255,255,255,.55);border-radius:16px}
+.gc.soon .em{font-size:28px;animation:none}
+.gc.soon div{display:flex;flex-direction:column}
+#inst{display:none;margin-top:26px}
+#insthint{display:none;margin:18px 0 0;padding:12px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);font-weight:500;font-size:14px;text-align:center;color:var(--mute)}
+footer{margin-top:30px;text-align:center;font-size:12.5px;font-weight:600;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img class="word" id="logo" src="logo.png" alt="ApriCode">
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </header>
+  <p class="hello">Welcome 👋</p>
+  <h1 class="title" style="margin-block:2px 0">Ready to <span>play</span> something fun?</h1>
+
+  <a class="hero" href="balldrop.html">
+    <div class="txt">
+      <small>Featured</small>
+      <h2>Ball Drop</h2>
+      <p>Time your taps, catch the balls, beat your record.</p>
+      <span class="go">▶ Play now</span>
+    </div>
+    <svg class="pic" viewBox="0 0 104 104"><path d="M8 6v22l36 18v10h16V46l36-18V6" fill="rgba(255,255,255,.92)" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="24" r="7" fill="#ffd23f"/><circle cx="74" cy="24" r="7" fill="#7ed957"/><circle cx="52" cy="38" r="7" fill="#38b6ff"/><circle cx="52" cy="72" r="6" fill="#ff8a3d"/><path d="M62 80h30l-6 20H68z" fill="#7ed957" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg>
+  </a>
+
+  <div class="sec"><h3>All games</h3><span>19 games</span></div>
+  <section class="grid">
+    <a class="gc" style="--i:0" href="flappy.html">
+      <span class="tag">Solo</span>
+      <span class="art" style="background:linear-gradient(160deg,#b9e8fb,#e8f8ff)"><span class="em">🎈</span></span>
+      <b>Flappy Fly</b><small>Keep the balloon on the wire</small>
+    </a>
+    <a class="gc" style="--i:1" href="connect4.html">
+      <span class="tag">Robot · 2P</span>
+      <span class="art" style="background:linear-gradient(160deg,#c78bf0,#6a7be6)">
+        <svg width="96" height="82" viewBox="0 0 104 88"><rect x="2" y="2" width="100" height="84" rx="18" fill="#1aa7f5"/>
+        <g fill="#3f4f86" opacity=".85"><circle cx="22" cy="22" r="10"/><circle cx="52" cy="22" r="10"/><circle cx="82" cy="22" r="10"/><circle cx="22" cy="44" r="10"/><circle cx="82" cy="44" r="10"/></g>
+        <circle cx="52" cy="44" r="10" fill="#ffc21a"/><circle cx="22" cy="66" r="10" fill="#ff3b5c"/><circle cx="52" cy="66" r="10" fill="#ff3b5c"/><circle cx="82" cy="66" r="10" fill="#ffc21a"/></svg>
+      </span>
+      <b>Four in a Row</b><small>Connect four to win</small>
+    </a>
+    <a class="gc" style="--i:2" href="spot.html">
+      <span class="tag">Reflex</span>
+      <span class="art" style="background:linear-gradient(160deg,#9b86ff 50%,#ffab85 50%)">
+        <svg width="100" height="100" viewBox="0 0 104 104"><circle cx="32" cy="30" r="24" fill="#fff"/><circle cx="72" cy="74" r="24" fill="#fff"/><text x="32" y="40" font-size="28" text-anchor="middle">🐙</text><text x="72" y="84" font-size="28" text-anchor="middle">🍕</text></svg>
+      </span>
+      <b>Spot Match</b><small>Find it before time runs out</small>
+    </a>
+    <a class="gc" style="--i:3" href="checkers.html">
+      <span class="tag">Robot · 2P</span>
+      <span class="art" style="background:linear-gradient(160deg,#ffe3c8,#ffc9a0)">
+        <svg width="96" height="96" viewBox="0 0 104 104"><rect x="4" y="4" width="96" height="96" rx="14" fill="#fff0e0"/><g fill="#c9703f"><rect x="28" y="4" width="24" height="24"/><rect x="76" y="4" width="24" height="24" rx="0"/><rect x="4" y="28" width="24" height="24"/><rect x="52" y="28" width="24" height="24"/><rect x="28" y="52" width="24" height="24"/><rect x="76" y="52" width="24" height="24"/><rect x="4" y="76" width="24" height="24"/><rect x="52" y="76" width="24" height="24"/></g><circle cx="40" cy="40" r="10" fill="#7c5cff"/><circle cx="64" cy="64" r="10" fill="#ff4d6d"/><circle cx="16" cy="88" r="10" fill="#ff4d6d"/></svg>
+      </span>
+      <b>Checkers</b><small>Jump your way to victory</small>
+    </a>
+    <a class="gc" style="--i:4" href="mergefruits.html">
+      <span class="tag">Puzzle</span>
+      <span class="art" style="background:linear-gradient(160deg,#ffd0dd,#ffa9c1)"><span class="em">🍉</span></span>
+      <b>Merge Fruits</b><small>Match and grow the fruits</small>
+    </a>
+    <a class="gc" style="--i:5" href="balldrop.html">
+      <span class="tag">Arcade</span>
+      <span class="art" style="background:linear-gradient(160deg,#ffd9bf,#ff9f78)">
+        <svg width="92" height="92" viewBox="0 0 104 104"><path d="M8 6v22l36 18v10h16V46l36-18V6" fill="#fff" opacity=".92"/><circle cx="30" cy="24" r="7" fill="#ffd23f"/><circle cx="74" cy="24" r="7" fill="#7ed957"/><circle cx="52" cy="38" r="7" fill="#38b6ff"/><circle cx="52" cy="70" r="6" fill="#ff8a3d"/><path d="M62 78h30l-6 22H68z" fill="#7ed957"/></svg>
+      </span>
+      <b>Ball Drop</b><small>Tap, drop &amp; catch</small>
+    </a>
+    <a class="gc" style="--i:6" href="tictactoe.html">
+      <span class="tag">Robot · 2P</span>
+      <span class="art" style="background:linear-gradient(160deg,#ffdce6,#dcd6ff)">
+        <svg width="90" height="90" viewBox="0 0 104 104"><rect x="4" y="4" width="96" height="96" rx="22" fill="#fff" opacity=".9"/><g stroke="#e4d8ee" stroke-width="4" stroke-linecap="round"><path d="M36 14v76M68 14v76M14 36h76M14 68h76"/></g><g stroke="#ff5d8f" stroke-width="7" stroke-linecap="round"><path d="M16 16L30 30M30 16L16 30"/><path d="M42 42L58 58M58 42L42 58"/></g><circle cx="84" cy="24" r="8" fill="none" stroke="#7c5cff" stroke-width="7"/><circle cx="24" cy="82" r="8" fill="none" stroke="#7c5cff" stroke-width="7"/></svg>
+      </span>
+      <b>X and O</b><small>Three in a row wins</small>
+    </a>
+    <a class="gc" style="--i:7" href="crackcode.html">
+      <span class="tag">Brain</span>
+      <span class="art" style="background:linear-gradient(160deg,#fff0c4,#ffcf6e)">
+        <svg width="100" height="100" viewBox="0 0 104 104"><g fill="#fff"><rect x="6" y="20" width="20" height="28" rx="7"/><rect x="29" y="20" width="20" height="28" rx="7"/><rect x="52" y="20" width="20" height="28" rx="7"/><rect x="75" y="20" width="20" height="28" rx="7"/></g><circle cx="20" cy="76" r="8" fill="#3fcf72"/><circle cx="43" cy="76" r="8" fill="#3fcf72"/><circle cx="66" cy="76" r="8" fill="#ff9a3c"/><circle cx="89" cy="76" r="8" fill="#fff" opacity=".7"/><g font-family="Poppins,system-ui,sans-serif" font-weight="800" font-size="20" fill="#3b2340" text-anchor="middle"><text x="16" y="41">4</text><text x="39" y="41">2</text><text x="62" y="41">7</text><text x="85" y="41">?</text></g></svg>
+      </span>
+      <b>Crack the Code</b><small>Guess the 4 numbers</small>
+    </a>
+    <a class="gc" style="--i:8" href="tetris.html">
+      <span class="tag">Classic</span>
+      <span class="art" style="background:linear-gradient(160deg,#d9ccff,#9fb4ff)">
+        <svg width="92" height="92" viewBox="0 0 104 104"><g><rect x="30" y="8" width="22" height="22" rx="6" fill="#c9a6ff"/><rect x="8" y="30" width="22" height="22" rx="6" fill="#c9a6ff"/><rect x="30" y="30" width="22" height="22" rx="6" fill="#c9a6ff"/><rect x="52" y="30" width="22" height="22" rx="6" fill="#c9a6ff"/><rect x="8" y="74" width="22" height="22" rx="6" fill="#ffe066"/><rect x="30" y="74" width="22" height="22" rx="6" fill="#ffe066"/><rect x="52" y="74" width="22" height="22" rx="6" fill="#5fd8ff"/><rect x="74" y="52" width="22" height="22" rx="6" fill="#ff9aa8"/><rect x="74" y="74" width="22" height="22" rx="6" fill="#ff9aa8"/><rect x="52" y="52" width="22" height="22" rx="6" fill="#8ff0a4"/></g></svg>
+      </span>
+      <b>Tetris</b><small>Stack blocks, clear lines</small>
+    </a>
+    <a class="gc" style="--i:9" href="tower.html">
+      <span class="tag">Physics</span>
+      <span class="art" style="background:linear-gradient(160deg,#cfe9ff,#ffd3b8)">
+        <svg width="100" height="96" viewBox="0 0 104 100"><path d="M0 84 L104 52 L104 100 L0 100Z" fill="#6fd08a"/><g transform="rotate(-17 50 70)"><rect x="40" y="6" width="28" height="22" rx="5" fill="#cfc2ff" transform="rotate(5 54 17)"/><rect x="36" y="28" width="30" height="22" rx="5" fill="#ffb3c7"/><rect x="33" y="50" width="32" height="20" rx="5" fill="#ffcf8a"/><rect x="22" y="70" width="58" height="18" rx="7" fill="#ff9a6c"/><circle cx="34" cy="90" r="8" fill="#3b2340"/><circle cx="68" cy="90" r="8" fill="#3b2340"/><circle cx="34" cy="90" r="3.5" fill="#ffd9b8"/><circle cx="68" cy="90" r="3.5" fill="#ffd9b8"/></g></svg>
+      </span>
+      <b>Tower Delivery</b><small>Balance boxes, beat the storm</small>
+    </a>
+    <a class="gc" style="--i:10" href="snake.html">
+      <span class="tag">Arcade</span>
+      <span class="art" style="background:linear-gradient(160deg,#ffe3c4,#ffb3c6)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><path d="M18 78 H58 a14 14 0 0 0 0-28 H40 a12 12 0 0 1 0-24 H78" fill="none" stroke="#ff5d8f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="78" cy="26" r="9" fill="#ff9a3c"/><circle cx="80" cy="23" r="2.6" fill="#fff"/><circle cx="80" cy="23" r="1.2" fill="#3b2340"/><circle cx="18" cy="52" r="7" fill="#f0306a"/></svg>
+      </span>
+      <b>Snake</b><small>Eat apples, don't crash</small>
+    </a>
+    <a class="gc" style="--i:11" href="memory.html">
+      <span class="tag">Brain</span>
+      <span class="art" style="background:linear-gradient(160deg,#fff1c2,#ffc4a3)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><rect x="8" y="22" width="40" height="52" rx="10" fill="#ff7a8f" transform="rotate(-8 28 48)"/><rect x="52" y="22" width="40" height="52" rx="10" fill="#fff" transform="rotate(8 72 48)"/><text x="72" y="62" font-size="30" text-anchor="middle" transform="rotate(8 72 48)">🍓</text><text x="28" y="60" font-size="26" text-anchor="middle" fill="#fff" font-family="Poppins,sans-serif" font-weight="800" transform="rotate(-8 28 48)">?</text></svg>
+      </span>
+      <b>Memory Match</b><small>Find all the pairs</small>
+    </a>
+    <a class="gc" style="--i:12" href="mines.html">
+      <span class="tag">Logic</span>
+      <span class="art" style="background:linear-gradient(160deg,#d6ecff,#ffd9c0)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><rect x="8" y="8" width="38" height="38" rx="9" fill="#ffb27f"/><rect x="54" y="8" width="38" height="38" rx="9" fill="#fff"/><rect x="8" y="54" width="38" height="38" rx="9" fill="#fff"/><rect x="54" y="54" width="38" height="38" rx="9" fill="#ffb27f"/><text x="73" y="38" font-size="26" font-weight="800" text-anchor="middle" fill="#3a7bff" font-family="Poppins,sans-serif">1</text><text x="27" y="84" font-size="26" font-weight="800" text-anchor="middle" fill="#2fa866" font-family="Poppins,sans-serif">2</text><text x="27" y="36" font-size="24" text-anchor="middle">🚩</text><text x="73" y="82" font-size="24" text-anchor="middle">💣</text></svg>
+      </span>
+      <b>Minesweeper</b><small>Find the mines, safely</small>
+    </a>
+    <a class="gc" style="--i:13" href="blocks.html">
+      <span class="tag">Puzzle</span>
+      <span class="art" style="background:linear-gradient(160deg,#ffe2cf,#ffb8c8)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><rect x="10" y="10" width="26" height="26" rx="7" fill="#ff7a8f"/><rect x="38" y="10" width="26" height="26" rx="7" fill="#ff7a8f"/><rect x="10" y="38" width="26" height="26" rx="7" fill="#ffd23c"/><rect x="38" y="38" width="26" height="26" rx="7" fill="#ffd23c"/><rect x="66" y="38" width="26" height="26" rx="7" fill="#ffd23c"/><rect x="66" y="66" width="26" height="26" rx="7" fill="#4cb8ff"/><rect x="38" y="66" width="26" height="26" rx="7" fill="#4cb8ff"/><rect x="10" y="66" width="26" height="26" rx="7" fill="#4cd08a"/></svg>
+      </span>
+      <b>Block Blast</b><small>Fill rows, blast blocks</small>
+    </a>
+    <a class="gc" style="--i:14" href="match3.html">
+      <span class="tag">Match-3</span>
+      <span class="art" style="background:linear-gradient(160deg,#e4d9ff,#ffc9e3)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><rect x="8" y="14" width="26" height="26" rx="9" fill="#ff5d8f"/><rect x="37" y="14" width="26" height="26" rx="9" fill="#ff5d8f"/><rect x="66" y="14" width="26" height="26" rx="9" fill="#ff5d8f"/><rect x="8" y="43" width="26" height="26" rx="9" fill="#4cb8ff"/><rect x="37" y="43" width="26" height="26" rx="9" fill="#ffd23c"/><rect x="66" y="43" width="26" height="26" rx="9" fill="#9a7cff"/><rect x="8" y="72" width="26" height="22" rx="9" fill="#4cd08a"/><rect x="37" y="72" width="26" height="22" rx="9" fill="#ffa63c"/><rect x="66" y="72" width="26" height="22" rx="9" fill="#4cb8ff"/></svg>
+      </span>
+      <b>Gem Match</b><small>Swap and match gems</small>
+    </a>
+    <a class="gc" style="--i:15" href="slice.html">
+      <span class="tag">Arcade</span>
+      <span class="art" style="background:linear-gradient(160deg,#fff0c9,#ffc2c2)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><circle cx="46" cy="56" r="30" fill="#ff4f6e"/><circle cx="46" cy="56" r="23" fill="#ff9aa8"/><path d="M8 84 L92 22" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M8 84 L92 22" stroke="#ff5d8f" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>
+      </span>
+      <b>Fruit Slicer</b><small>Swipe to slice fruit</small>
+    </a>
+    <a class="gc" style="--i:16" href="breakout.html">
+      <span class="tag">Arcade</span>
+      <span class="art" style="background:linear-gradient(160deg,#d6ecff,#ffd9e6)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><rect x="8" y="12" width="26" height="12" rx="4" fill="#ff5d8f"/><rect x="37" y="12" width="26" height="12" rx="4" fill="#ff5d8f"/><rect x="66" y="12" width="26" height="12" rx="4" fill="#ff5d8f"/><rect x="8" y="28" width="26" height="12" rx="4" fill="#ffa63c"/><rect x="66" y="28" width="26" height="12" rx="4" fill="#ffa63c"/><rect x="8" y="44" width="26" height="12" rx="4" fill="#4cd08a"/><circle cx="50" cy="66" r="6" fill="#fff" stroke="#ff5d8f" stroke-width="3"/><rect x="28" y="84" width="44" height="9" rx="4.5" fill="#ff9a3c"/></svg>
+      </span>
+      <b>Breakout</b><small>Smash all the bricks</small>
+    </a>
+    <a class="gc" style="--i:17" href="watersort.html">
+      <span class="tag">Puzzle</span>
+      <span class="art" style="background:linear-gradient(160deg,#d4f1ff,#e3d6ff)">
+        <svg width="96" height="96" viewBox="0 0 100 100"><g stroke="#fff" stroke-width="3"><rect x="10" y="14" width="22" height="74" rx="9" fill="#fff" fill-opacity=".5"/><rect x="39" y="14" width="22" height="74" rx="9" fill="#fff" fill-opacity=".5"/><rect x="68" y="14" width="22" height="74" rx="9" fill="#fff" fill-opacity=".5"/></g><rect x="12" y="52" width="18" height="34" rx="7" fill="#ff5d8f"/><rect x="12" y="34" width="18" height="18" fill="#ffd23c"/><rect x="41" y="40" width="18" height="46" rx="7" fill="#4cb8ff"/><rect x="70" y="58" width="18" height="28" rx="7" fill="#4cd08a"/></svg>
+      </span>
+      <b>Water Sort</b><small>Pour and sort colours</small>
+    </a>
+    <div class="gc soon" style="--i:18">
+      <span class="art"><span class="em">✨</span></span>
+      <div><b style="padding:0">More games coming</b><small style="padding:0">New games are on the way — stay tuned!</small></div>
+    </div>
+  </section>
+  <button class="big" id="inst">📲 Install app</button>
+  <p id="insthint">To install: tap Share, then Add to Home Screen.</p>
+  <footer>Made with 🧡 by ApriCode</footer>
+</main>
+<script src="fx.js"></script>
+<script>
+AP.autoTap();
+var sb=document.getElementById('snd');
+function ss(){sb.textContent=AP.muted()?'🔇':'🔊'}ss();
+sb.addEventListener('click',function(){AP.setMuted(!AP.muted());ss();AP.sfx.tap()});
+document.getElementById('logo').addEventListener('click',function(){AP.sfx.win();AP.confetti(110);AP.vib(40)});
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

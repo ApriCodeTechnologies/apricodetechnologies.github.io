@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Gem Match · ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;display:grid;place-items:center;min-height:0}
+#bd{position:relative;border-radius:22px;background:rgba(255,255,255,.55);box-shadow:var(--shadow);touch-action:none;overflow:hidden}
+.g{position:absolute;display:grid;place-items:center;transition:transform .22s ease,opacity .2s;will-change:transform}
+.g i{display:block;border-radius:30%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 3px 0 rgba(255,255,255,.5);position:relative}
+.g i::after{content:'';position:absolute;left:18%;top:14%;width:28%;height:20%;border-radius:50%;background:rgba(255,255,255,.65);transform:rotate(-25deg)}
+.g.sel i{outline:4px solid #fff;box-shadow:0 0 0 7px var(--acc),0 6px 14px rgba(0,0,0,.25);transform:scale(1.06)}
+.g.pop{transform-origin:center;opacity:0}
+.g.hint i{animation:hn .6s ease-in-out infinite alternate}
+@keyframes hn{to{transform:scale(1.15)}}
+.sh{display:block}
+#bar{height:10px;border-radius:6px;background:rgba(59,35,64,.1);overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .3s}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Gem Match</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">⭐ <b id="sc">0</b> / <span id="tg">0</span></span><span class="chipx">👆 <b id="mv">0</b></span><span class="chipx">🏆 Lv <b id="lv">1</b></span></div>
+  <div id="bar"><i id="bi"></i></div>
+  <div id="bw"><div id="bd"></div></div>
+<div class="ov show" id="menu"><div class="card"><h2>Gem Match</h2><p>Swap two neighbouring gems to line up 3 or more of the same colour. Reach the target score before you run out of moves. Longer lines and chain reactions score more!</p><button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to ApriCode Games</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Next</button><a class="lnk" href="./">← ApriCode Games</a></div></div>
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const N=8,COL=['#ff5d8f','#ffa63c','#ffd23c','#4cd08a','#4cb8ff','#9a7cff'];
+let grid,els,cs=40,sc=0,moves=0,target=0,lvl=parseInt(LS.g('m3_lv','1'),10)||1,sel=-1,busy=false,over=true,gen=0,hintT=null;
+const bd=$('bd');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function size(){
+  const w=Math.min(innerWidth-28,460),h=innerHeight-230,s=Math.floor(Math.min(w,h)/N)*N;
+  cs=Math.max(24,s/N);bd.style.width=bd.style.height=cs*N+'px';
+  if(els)els.forEach((e,i)=>{if(e)place(e,i)});
+}
+function mk(i,t,fromY){
+  const e=document.createElement('div');e.className='g';e.dataset.i=i;
+  const d=document.createElement('i');d.style.width=d.style.height=cs*.78+'px';d.style.background=COL[t];e.appendChild(d);
+  e.style.width=e.style.height=cs+'px';bd.appendChild(e);place(e,i,fromY);return e;
+}
+function place(e,i,fromY){
+  const x=(i%N)*cs,y=((i/N)|0)*cs;e.style.left='0';e.style.top='0';
+  if(fromY!==undefined){e.style.transition='none';e.style.transform='translate('+x+'px,'+fromY+'px)';void e.offsetWidth;e.style.transition=''}
+  e.style.transform='translate('+x+'px,'+y+'px)';e.dataset.i=i;
+}
+function rnd(){return (Math.random()*COL.length)|0}
+function matches(){
+  const m=new Set();
+  for(let y=0;y<N;y++)for(let x=0;x<N-2;x++){const i=y*N+x,t=grid[i];if(t>=0&&t===grid[i+1]&&t===grid[i+2]){let k=x;while(k<N&&grid[y*N+k]===t){m.add(y*N+k);k++}}}
+  for(let x=0;x<N;x++)for(let y=0;y<N-2;y++){const i=y*N+x,t=grid[i];if(t>=0&&t===grid[i+N]&&t===grid[i+2*N]){let k=y;while(k<N&&grid[k*N+x]===t){m.add(k*N+x);k++}}}
+  return m;
+}
+function runs(){ // return list of run lengths for scoring
+  let out=[];
+  for(let y=0;y<N;y++){let x=0;while(x<N){const t=grid[y*N+x];let k=x;while(k<N&&grid[y*N+k]===t&&t>=0)k++;if(k-x>=3)out.push(k-x);x=Math.max(k,x+1)}}
+  for(let x=0;x<N;x++){let y=0;while(y<N){const t=grid[y*N+x];let k=y;while(k<N&&grid[k*N+x]===t&&t>=0)k++;if(k-y>=3)out.push(k-y);y=Math.max(k,y+1)}}
+  return out;
+}
+function possible(){
+  for(let i=0;i<N*N;i++){
+    for(const j of [i+1,i+N]){
+      if(j>=N*N||(j===i+1&&i%N===N-1))continue;
+      [grid[i],grid[j]]=[grid[j],grid[i]];const ok=matches().size>0;[grid[i],grid[j]]=[grid[j],grid[i]];if(ok)return [i,j];
+    }
+  }
+  return null;
+}
+function fill(){
+  do{grid=[...Array(N*N)].map(rnd);
+    // remove starting matches
+    let m;while((m=matches()).size){m.forEach(i=>grid[i]=rnd())}
+  }while(!possible());
+}
+function build(){
+  bd.innerHTML='';els=new Array(N*N);fill();grid.forEach((t,i)=>els[i]=mk(i,t,-cs*(2+((i/N)|0)*.3)));
+}
+function ui(){
+  $('sc').textContent=sc;$('tg').textContent=target;$('mv').textContent=moves;$('lv').textContent=lvl;
+  $('bi').style.width=Math.min(100,sc/target*100)+'%';
+}
+function start(){
+  gen++;sc=0;moves=22+Math.min(8,lvl);target=300+(lvl-1)*220;sel=-1;busy=false;over=false;build();ui();hint(true);
+}
+function hint(reset){
+  clearTimeout(hintT);document.querySelectorAll('.g.hint').forEach(e=>e.classList.remove('hint'));
+  if(reset!==true&&reset!==undefined)return;
+  const g=gen;hintT=setTimeout(()=>{if(over||busy||g!==gen)return;const p=possible();if(p)els[p[0]]&&els[p[0]].classList.add('hint')},6000);
+}
+function setSel(i){document.querySelectorAll('.g.sel').forEach(e=>e.classList.remove('sel'));sel=i;if(i>=0&&els[i])els[i].classList.add('sel')}
+let down=null;
+bd.addEventListener('pointerdown',e=>{
+  if(over||busy)return;const r=bd.getBoundingClientRect(),x=((e.clientX-r.left)/cs)|0,y=((e.clientY-r.top)/cs)|0;
+  if(x<0||y<0||x>=N||y>=N)return;const i=y*N+x;down={i,x:e.clientX,y:e.clientY};hint(true);
+});
+// handle select/swap via explicit logic
+bd.addEventListener('pointermove',e=>{
+  if(!down||over||busy)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>cs*.35){
+    const i=down.i,x=i%N,y=(i/N)|0;let j;
+    if(Math.abs(dx)>Math.abs(dy))j=dx>0?(x<N-1?i+1:-1):(x>0?i-1:-1);else j=dy>0?(y<N-1?i+N:-1):(y>0?i-N:-1);
+    down=null;setSel(-1);if(j>=0)trySwap(i,j);
+  }
+});
+bd.addEventListener('pointerup',e=>{
+  if(!down)return;const i=down.i;down=null;if(over||busy)return;
+  if(sel<0){setSel(i);AP.tone(520,.05,'triangle',.08);return}
+  if(sel===i){setSel(-1);return}
+  const a=sel%N,b=(sel/N)|0,x=i%N,y=(i/N)|0;
+  if(Math.abs(a-x)+Math.abs(b-y)===1){const s=sel;setSel(-1);trySwap(s,i)}else{setSel(i);AP.tone(520,.05,'triangle',.08)}
+});
+async function trySwap(i,j){
+  if(busy||over)return;busy=true;
+  const sw=()=>{[grid[i],grid[j]]=[grid[j],grid[i]];[els[i],els[j]]=[els[j],els[i]];place(els[i],i);place(els[j],j)};
+  sw();await sleep(230);
+  if(!matches().size){sw();AP.sfx.bad&&AP.tone(200,.15,'sawtooth',.06,0,150);await sleep(230);busy=false;hint(true);return}
+  moves--;ui();
+  let chain=0;const g=gen;
+  while(true){
+    const m=matches();if(!m.size)break;chain++;
+    const rl=runs();let pts=0;rl.forEach(l=>pts+=l===3?30:l===4?60:l===5?100:150);pts=pts*chain+0;sc+=pts;
+    AP.tone(500+chain*110,.14,'triangle',.1,0,800+chain*110);AP.vib(10);
+    m.forEach(k=>{const e=els[k];if(e){e.classList.add('pop');e.firstChild.style.transform='scale(.2)';e.style.transition='opacity .2s'}});
+    ui();await sleep(230);if(g!==gen)return;
+    m.forEach(k=>{if(els[k]){els[k].remove();els[k]=null}grid[k]=-1});
+    // gravity
+    for(let x=0;x<N;x++){
+      let wr=N-1;
+      for(let y=N-1;y>=0;y--){const k=y*N+x;if(grid[k]>=0){if(wr!==y){const w=wr*N+x;grid[w]=grid[k];els[w]=els[k];grid[k]=-1;els[k]=null;place(els[w],w)}wr--}}
+      let n=0;for(let y=wr;y>=0;y--){const k=y*N+x,t=rnd();grid[k]=t;els[k]=mk(k,t,-(++n)*cs)}
+    }
+    await sleep(300);if(g!==gen)return;
+  }
+  if(chain>1)AP.sfx.good();
+  busy=false;ui();
+  if(sc>=target){win();return}
+  if(moves<=0){lose();return}
+  if(!possible()){await reshuffle()}
+  hint(true);
+}
+async function reshuffle(){
+  busy=true;AP.tone(300,.3,'sine',.08,0,700);
+  els.forEach(e=>e&&e.remove());bd.innerHTML='';els=new Array(N*N);fill();grid.forEach((t,i)=>els[i]=mk(i,t,-cs*2));await sleep(350);busy=false;
+}
+function win(){
+  over=true;const g=gen;AP.sfx.win();AP.confetti(120);AP.vib([50,40,50,40,120]);
+  lvl++;LS.s('m3_lv',lvl);
+  setTimeout(()=>{if(g!==gen)return;$('eT').textContent='🎉 Level cleared!';$('eM').textContent='Score '+sc+' with '+moves+' moves left. Next target: '+(300+(lvl-1)*220)+'.';$('again').textContent='Next level ▶';$('end').classList.add('show')},500);
+}
+function lose(){
+  over=true;const g=gen;AP.sfx.lose();AP.vib([80,40,120]);
+  setTimeout(()=>{if(g!==gen)return;$('eT').textContent='Out of moves';$('eM').textContent='Score '+sc+' of '+target+'. You can do it!';$('again').textContent='Try again';$('end').classList.add('show')},500);
+}
+$('go').addEventListener('click',()=>{$('menu').classList.remove('show');start()});
+$('again').addEventListener('click',()=>{$('end').classList.remove('show');start()});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show')){$('end').classList.remove('show');start()}});
+addEventListener('resize',size);
+size();target=300+(lvl-1)*220;$('lv').textContent=lvl;$('tg').textContent=target;
+window.__M3={get grid(){return grid},trySwap,possible,matches,get busy(){return busy},get over(){return over},get sc(){return sc},get moves(){return moves},get target(){return target},set sc(v){sc=v}};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

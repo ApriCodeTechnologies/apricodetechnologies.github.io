@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Block Blast · ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:0}
+#bd{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;border-radius:20px;background:rgba(255,255,255,.55);box-shadow:var(--shadow);touch-action:none}
+.c{border-radius:7px;background:rgba(120,70,120,.08);aspect-ratio:1;transition:background .12s,transform .15s}
+.c.f{box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.45)}
+.c.gh{background:rgba(255,93,143,.3)}
+.c.ln{animation:ln .38s ease forwards}
+@keyframes ln{50%{transform:scale(1.15);filter:brightness(1.3)}to{transform:scale(0);opacity:0}}
+#tray{display:flex;gap:10px;justify-content:center;align-items:center;width:100%;height:var(--th,120px)}
+.pc{display:grid;gap:2px;touch-action:none;cursor:grab;transition:transform .2s;flex:none}
+.pc div{border-radius:4px}
+.pc.used{visibility:hidden}
+#drag{position:fixed;z-index:50;pointer-events:none;display:none;gap:3px}
+#drag div{border-radius:7px}
+#pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:800;font-size:30px;color:var(--acc);pointer-events:none;opacity:0;text-shadow:0 2px 0 #fff,0 0 12px #fff}
+#pop.go{animation:pp .9s ease-out}
+@keyframes pp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Block Blast</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">⭐ <b id="sc">0</b></span><span class="chipx">🏆 Best <b id="bs">0</b></span></div>
+  <div id="bw"><div id="bd"><div id="pop"></div></div><div id="tray"></div></div>
+<div class="ov show" id="menu"><div class="card"><h2>Block Blast</h2><p>Drag the pieces onto the board. Fill a whole row or column to clear it. Clear several at once for combos! The game ends when no piece fits.</p><button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to ApriCode Games</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><a class="lnk" href="./">← ApriCode Games</a></div></div>
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const N=8,COL=['#ff7a8f','#ffa63c','#ffd23c','#4cd08a','#4cb8ff','#8f7cff','#ff6bd0'];
+const SH=[[[1]],[[1,1]],[[1],[1]],[[1,1,1]],[[1],[1],[1]],[[1,1,1,1]],[[1],[1],[1],[1]],[[1,1,1,1,1]],[[1],[1],[1],[1],[1]],
+[[1,1],[1,1]],[[1,1,1],[1,1,1],[1,1,1]],[[1,1],[1,1],[1,1]],[[1,1,1],[1,1,1]],
+[[1,0],[1,1]],[[0,1],[1,1]],[[1,1],[1,0]],[[1,1],[0,1]],
+[[1,0,0],[1,0,0],[1,1,1]],[[0,0,1],[0,0,1],[1,1,1]],[[1,1,1],[1,0,0],[1,0,0]],[[1,1,1],[0,0,1],[0,0,1]],
+[[1,1,1],[0,1,0]],[[0,1,0],[1,1,1]],[[1,0],[1,1],[1,0]],[[0,1],[1,1],[0,1]],
+[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]],[[1,0],[1,1],[0,1]],[[0,1],[1,1],[1,0]]];
+const bd=$('bd'),tray=$('tray');let cells=[],grid,pieces,sc,best=parseInt(LS.g('bb_best','0'),10)||0,over=true,cs=40,busy=false,gen=0;
+for(let i=0;i<N*N;i++){const d=document.createElement('div');d.className='c';bd.insertBefore(d,$('pop'));cells.push(d)}
+function size(){
+  const w=Math.min(innerWidth-28,440),h=innerHeight-300;
+  const bw=Math.max(200,Math.floor(Math.min(w,h)));
+  bd.style.width=bw+'px';cs=(bw-12-3*(N-1)-0)/N;
+  const th=Math.max(80,Math.min(130,cs*3+10));tray.style.setProperty('--th',th+'px');
+  renderTray();
+}
+function pdim(p){return {r:p.length,c:p[0].length}}
+function mini(p,col,scale,el){
+  const {r,c}=pdim(p),s=scale;el.style.gridTemplateColumns='repeat('+c+','+s+'px)';el.style.gridTemplateRows='repeat('+r+','+s+'px)';el.innerHTML='';
+  p.forEach(row=>row.forEach(v=>{const d=document.createElement('div');if(v){d.style.background=col;d.style.boxShadow='inset 0 -3px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.45)'}el.appendChild(d)}));
+}
+function fits(p,gx,gy){const {r,c}=pdim(p);if(gx<0||gy<0||gx+c>N||gy+r>N)return false;for(let y=0;y<r;y++)for(let x=0;x<c;x++)if(p[y][x]&&grid[(gy+y)*N+gx+x])return false;return true}
+function anyFit(p){for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(fits(p,x,y))return true;return false}
+function gen3(){
+  // ensure at least one placeable piece
+  for(let t=0;t<30;t++){
+    const a=[0,0,0].map(()=>({s:SH[(Math.random()*SH.length)|0],c:COL[(Math.random()*COL.length)|0],used:false}));
+    if(a.some(p=>anyFit(p.s)))return a;
+  }
+  return [0,0,0].map(()=>({s:SH[0],c:COL[0],used:false}));
+}
+function renderTray(){
+  tray.innerHTML='';if(!pieces)return;const sc2=Math.min(cs*.62,26);
+  pieces.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='pc'+(p.used?' used':'');mini(p.s,p.c,sc2,d);
+    d.style.padding=Math.max(6,(cs*.4))+'px';
+    d.addEventListener('pointerdown',e=>startDrag(e,i));tray.appendChild(d);
+  });
+}
+function paint(){cells.forEach((d,i)=>{const v=grid[i];d.className='c'+(v?' f':'');d.style.background=v?COL[v-1]:'';})}
+function newGame(){
+  gen++;grid=new Array(N*N).fill(0);sc=0;over=false;busy=false;pieces=gen3();$('sc').textContent=0;$('bs').textContent=best;paint();renderTray();
+}
+let drag=null;const dg=document.createElement('div');dg.id='drag';dg.style.display='none';document.body.appendChild(dg);
+function startDrag(e,i){
+  if(over||busy||pieces[i].used)return;e.preventDefault();
+  const p=pieces[i],{r,c}=pdim(p.s);
+  drag={i,p,r,c};dg.style.display='grid';mini(p.s,p.c,cs,dg);dg.style.gap='3px';
+  dg.style.gridTemplateColumns='repeat('+c+','+cs+'px)';dg.style.gridTemplateRows='repeat('+r+','+cs+'px)';
+  dg.querySelectorAll('div').forEach(d=>d.style.borderRadius='7px');
+  move(e);try{e.target.setPointerCapture&&0}catch(x){}
+  AP.tone(420,.05,'triangle',.08);
+}
+function target(e){
+  // piece centred horizontally on finger, lifted above it so the finger doesn't hide it
+  const w=drag.c*cs+(drag.c-1)*3,h=drag.r*cs+(drag.r-1)*3,lift=e.pointerType==='mouse'?0:h/2+cs*1.1;
+  const px=e.clientX-w/2,py=e.clientY-h/2-lift;
+  const b=bd.getBoundingClientRect(),gx=Math.round((px-b.left-6)/(cs+3)),gy=Math.round((py-b.top-6)/(cs+3));
+  return {px,py,gx,gy};
+}
+function move(e){
+  if(!drag)return;const t=target(e);dg.style.left=t.px+'px';dg.style.top=t.py+'px';
+  cells.forEach(c=>c.classList.remove('gh'));drag.gx=t.gx;drag.gy=t.gy;drag.ok=fits(drag.p.s,t.gx,t.gy);
+  if(drag.ok){for(let y=0;y<drag.r;y++)for(let x=0;x<drag.c;x++)if(drag.p.s[y][x])cells[(t.gy+y)*N+t.gx+x].classList.add('gh')}
+  dg.style.opacity=drag.ok?1:.85;
+}
+addEventListener('pointermove',move);
+function end(e){
+  if(!drag)return;const d=drag;drag=null;dg.style.display='none';cells.forEach(c=>c.classList.remove('gh'));
+  if(d.ok)put(d);
+}
+addEventListener('pointerup',end);addEventListener('pointercancel',()=>{drag=null;dg.style.display='none';cells.forEach(c=>c.classList.remove('gh'))});
+function put(d){
+  const ci=COL.indexOf(d.p.c)+1;let n=0;
+  for(let y=0;y<d.r;y++)for(let x=0;x<d.c;x++)if(d.p.s[y][x]){grid[(d.gy+y)*N+d.gx+x]=ci;n++}
+  d.p.used=true;sc+=n;AP.sfx.pop();AP.vib(10);
+  const rows=[],cols=[];
+  for(let y=0;y<N;y++)if([...Array(N)].every((_,x)=>grid[y*N+x]))rows.push(y);
+  for(let x=0;x<N;x++)if([...Array(N)].every((_,y)=>grid[y*N+x]))cols.push(x);
+  const clr=new Set();rows.forEach(y=>{for(let x=0;x<N;x++)clr.add(y*N+x)});cols.forEach(x=>{for(let y=0;y<N;y++)clr.add(y*N+x)});
+  const lines=rows.length+cols.length;paint();
+  if(lines){
+    busy=true;const g=gen;
+    const gain=lines*10*lines+clr.size;sc+=gain;
+    clr.forEach(i=>cells[i].classList.add('ln'));
+    const pop=$('pop');pop.textContent=(lines>1?'COMBO ×'+lines+'  ':'')+'+'+gain;pop.classList.remove('go');void pop.offsetWidth;pop.classList.add('go');
+    AP.sfx.good();if(lines>1)setTimeout(()=>AP.tone(900,.2,'square',.06,0,1400),120);AP.vib([20,30,40]);
+    setTimeout(()=>{if(g!==gen)return;clr.forEach(i=>grid[i]=0);paint();busy=false;after()},380);
+  }else after();
+  $('sc').textContent=sc;if(sc>best){best=sc;LS.s('bb_best',best);$('bs').textContent=best}
+  renderTray();
+}
+function after(){
+  $('sc').textContent=sc;if(sc>best){best=sc;LS.s('bb_best',best);$('bs').textContent=best}
+  if(pieces.every(p=>p.used)){pieces=gen3();renderTray()}
+  if(!pieces.filter(p=>!p.used).some(p=>anyFit(p.s)))finish();
+}
+function finish(){
+  over=true;const g=gen;AP.sfx.lose();AP.vib([80,40,120]);
+  setTimeout(()=>{if(g!==gen)return;$('eT').textContent=sc>=best&&sc>0?'🏆 New best!':'No more moves';$('eM').textContent='Score: '+sc+' · Best: '+best;if(sc>=best&&sc>0)AP.confetti(90);$('end').classList.add('show')},600);
+}
+$('go').addEventListener('click',()=>{$('menu').classList.remove('show');newGame()});
+$('again').addEventListener('click',()=>{$('end').classList.remove('show');newGame()});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show')){$('end').classList.remove('show');newGame()}});
+addEventListener('resize',size);
+grid=new Array(N*N).fill(0);size();$('bs').textContent=best;
+window.__BB={get grid(){return grid},get pieces(){return pieces},put:(i,gx,gy)=>{const p=pieces[i];put({p,r:p.s.length,c:p.s[0].length,gx,gy})},fits:(i,x,y)=>fits(pieces[i].s,x,y),get over(){return over},get sc(){return sc},newGame};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
