@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Snake · ApriCode Games</title>
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;display:grid;place-items:center;min-height:0}
+#cv{display:block;border-radius:22px;background:#fff;box-shadow:var(--shadow),0 0 0 6px rgba(255,255,255,.7);touch-action:none}
+#dp{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);gap:6px;justify-content:center;padding-bottom:4px}
+#dp button{border:0;border-radius:18px;background:var(--glass);box-shadow:var(--shadow);font:inherit;font-size:22px;color:var(--acc);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#dp button:active{transform:scale(.92);background:#fff}
+#dp .u{grid-column:2;grid-row:1}#dp .l{grid-column:1;grid-row:2}#dp .d{grid-column:2;grid-row:2}#dp .r{grid-column:3;grid-row:2}
+@media (max-height:640px){#dp{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,44px)}}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Snake</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">🍎 <b id="sc">0</b></span><span class="chipx">🏆 Best <b id="bs">0</b></span><span class="chipx">⚡ <b id="lv">1</b></span></div>
+  <div id="bw"><canvas id="cv"></canvas></div>
+  <div id="dp"><button class="u" aria-label="Up">▲</button><button class="l" aria-label="Left">◀</button><button class="d" aria-label="Down">▼</button><button class="r" aria-label="Right">▶</button></div>
+<div class="ov show" id="menu"><div class="card">
+  <h2>Snake</h2><p>Eat apples, grow longer, and never bump into a wall or yourself. Swipe, use the arrows or the buttons.</p>
+  <div class="seg" id="seg"><button>Chill</button><button>Normal</button><button>Fast</button></div>
+  <button class="big" id="go">▶ Play</button>
+  <a class="lnk" href="./">← Back to ApriCode Games</a>
+</div></div><div class="ov" id="end"><div class="card">
+  <h2 id="eT"></h2><p id="eM"></p>
+  <button class="big" id="again">Play again</button>
+  <button class="big alt" id="chg">Change level</button>
+  <a class="lnk" href="./">← ApriCode Games</a>
+</div></div>
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const N=15,cv=$('cv'),cx=cv.getContext('2d');
+let S,px=300,dpr=1,diff=parseInt(LS.g('sn_diff','1'),10);if(!(diff>=0&&diff<=2))diff=1;
+const BASE=[200,150,110];
+let best=parseInt(LS.g('sn_best'+diff,'0'),10)||0;
+function fit(){
+  const dp=$('dp').offsetHeight;
+  const w=Math.min(innerWidth-28,480),h=innerHeight-170-dp;
+  px=Math.max(14,Math.floor(Math.min(w,h)/N))*N;
+  dpr=Math.min(2,devicePixelRatio||1);
+  cv.style.width=cv.style.height=px+'px';cv.width=cv.height=Math.round(px*dpr);
+  draw();
+}
+function newGame(){
+  const m=(N/2)|0;
+  S={sn:[{x:m,y:m},{x:m-1,y:m},{x:m-2,y:m}],dir:{x:1,y:0},q:[],ap:null,sc:0,over:false,run:false,t:0,acc:0,eat:0,parts:[],gen:0};
+  place();$('sc').textContent=0;$('lv').textContent=1;$('bs').textContent=best;
+}
+function place(){
+  const free=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!S.sn.some(s=>s.x===x&&s.y===y))free.push({x,y});
+  S.ap=free.length?free[(Math.random()*free.length)|0]:null;
+}
+function speed(){return Math.max(60,BASE[diff]-Math.floor(S.sc/5)*8)}
+function turn(dx,dy){
+  if(!S||S.over||!S.run)return;
+  const last=S.q.length?S.q[S.q.length-1]:S.dir;
+  if(dx===-last.x&&dy===-last.y||dx===last.x&&dy===last.y)return;
+  if(S.q.length<3)S.q.push({x:dx,y:dy});
+}
+function step(){
+  if(S.q.length)S.dir=S.q.shift();
+  const h=S.sn[0],n={x:h.x+S.dir.x,y:h.y+S.dir.y};
+  const grow=S.ap&&n.x===S.ap.x&&n.y===S.ap.y;
+  const body=grow?S.sn:S.sn.slice(0,-1);
+  if(n.x<0||n.y<0||n.x>=N||n.y>=N||body.some(s=>s.x===n.x&&s.y===n.y)){die();return}
+  S.sn.unshift(n);
+  if(grow){
+    S.sc++;S.eat=1;AP.sfx.good();AP.vib(15);
+    for(let i=0;i<10;i++)S.parts.push({x:n.x+.5,y:n.y+.5,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,l:1});
+    $('sc').textContent=S.sc;$('lv').textContent=1+Math.floor(S.sc/5);
+    if(S.sc>best){best=S.sc;LS.s('sn_best'+diff,best);$('bs').textContent=best}
+    place();
+    if(!S.ap){die(true);return}
+  }else S.sn.pop();
+}
+function die(win){
+  S.over=true;S.run=false;const g=S.gen;
+  AP.sfx[win?'win':'bad']();AP.vib(win?[40,40,80]:[80,40,120]);
+  setTimeout(()=>{
+    if(g!==S.gen)return;
+    $('eT').textContent=win?'🎉 Board full!':(S.sc>=best&&S.sc>0?'🏆 New best!':'Game over');
+    $('eM').textContent='You ate '+S.sc+' apple'+(S.sc===1?'':'s')+'. Best: '+best+'.';
+    if(S.sc>0&&S.sc>=best||win)AP.confetti(100);
+    $('end').classList.add('show');
+  },650);
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function draw(){
+  if(!S)return;
+  const c=px/N;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,px,px);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){cx.fillStyle=(x+y)%2?'#fff4ec':'#ffe9dc';cx.fillRect(x*c,y*c,c,c)}
+  // apple
+  if(S.ap){
+    const p=1+Math.sin(performance.now()/180)*.07,ax=(S.ap.x+.5)*c,ay=(S.ap.y+.54)*c,r=c*.36*p;
+    cx.fillStyle='rgba(84,80,50,.18)';cx.beginPath();cx.ellipse(ax,ay+r*.95,r*.8,r*.25,0,0,7);cx.fill();
+    const g=cx.createRadialGradient(ax-r*.3,ay-r*.3,r*.1,ax,ay,r);g.addColorStop(0,'#FFB39A');g.addColorStop(1,'#D9693A');
+    cx.fillStyle=g;cx.beginPath();cx.arc(ax,ay,r,0,7);cx.fill();
+    cx.fillStyle='#3fbf6a';cx.beginPath();cx.ellipse(ax+r*.3,ay-r*1.05,r*.35,r*.18,-.6,0,7);cx.fill();
+    cx.strokeStyle='#7a4a2a';cx.lineWidth=c*.07;cx.lineCap='round';cx.beginPath();cx.moveTo(ax,ay-r*.8);cx.lineTo(ax-r*.05,ay-r*1.15);cx.stroke();
+  }
+  // body with smooth interpolation of the tail not needed: draw segments connected
+  const sn=S.sn,w=c*.78;
+  cx.lineCap='round';cx.lineJoin='round';
+  for(let pass=0;pass<2;pass++){
+    cx.beginPath();sn.forEach((s,i)=>{const X=(s.x+.5)*c,Y=(s.y+.5)*c;i?cx.lineTo(X,Y):cx.moveTo(X,Y)});
+    if(pass===0){cx.strokeStyle='rgba(84,80,50,.22)';cx.lineWidth=w+c*.1;cx.save();cx.translate(0,c*.07);cx.stroke();cx.restore()}
+    else{const g=cx.createLinearGradient(0,0,px,px);g.addColorStop(0,'#F5B83D');g.addColorStop(1,'#E07A48');cx.strokeStyle=g;cx.lineWidth=w;cx.stroke()}
+  }
+  // belly shine
+  cx.beginPath();sn.forEach((s,i)=>{const X=(s.x+.5)*c,Y=(s.y+.5)*c-c*.14;i?cx.lineTo(X,Y):cx.moveTo(X,Y)});
+  cx.strokeStyle='rgba(255,255,255,.28)';cx.lineWidth=w*.28;cx.stroke();
+  // head + eyes
+  const h=sn[0],hx=(h.x+.5)*c,hy=(h.y+.5)*c,d=S.dir,ex=-d.y,ey=d.x;
+  cx.fillStyle='#fff';
+  for(const sgn of[-1,1]){
+    const X=hx+d.x*c*.14+ex*sgn*c*.2,Y=hy+d.y*c*.14+ey*sgn*c*.2;
+    cx.beginPath();cx.arc(X,Y,c*.15,0,7);cx.fill();
+    cx.fillStyle='#46422A';cx.beginPath();cx.arc(X+d.x*c*.05,Y+d.y*c*.05,c*.075,0,7);cx.fill();cx.fillStyle='#fff';
+  }
+  S.parts.forEach(p=>{cx.fillStyle='rgba(224,122,72,'+Math.max(0,p.l)+')';cx.beginPath();cx.arc(p.x*c,p.y*c,c*.09*p.l+1,0,7);cx.fill()});
+  if(S.over){cx.fillStyle='rgba(255,255,255,.4)';cx.fillRect(0,0,px,px)}
+}
+let last=0;
+function loop(t){
+  const dt=Math.min(100,t-last);last=t;
+  if(S){
+    if(S.run&&!S.over){S.acc+=dt;const sp=speed();while(S.acc>=sp&&S.run&&!S.over){S.acc-=sp;step()}}
+    S.parts.forEach(p=>{p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.l-=dt/450});S.parts=S.parts.filter(p=>p.l>0);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+function start(){newGame();S.run=true;$('menu').classList.remove('show');$('end').classList.remove('show')}
+function markSeg(){[...$('seg').children].forEach((x,i)=>x.classList.toggle('sel',i===diff))}
+[...$('seg').children].forEach((x,i)=>x.addEventListener('click',()=>{diff=i;LS.s('sn_diff',i);best=parseInt(LS.g('sn_best'+diff,'0'),10)||0;markSeg()}));
+$('go').addEventListener('click',start);$('again').addEventListener('click',start);
+$('chg').addEventListener('click',()=>{S&&S.gen++;S&&(S.run=false);$('end').classList.remove('show');$('menu').classList.add('show')});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))start()});
+const dirs={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+for(const k in dirs)document.querySelector('#dp .'+k).addEventListener('pointerdown',e=>{e.preventDefault();turn(...dirs[k])});
+addEventListener('keydown',e=>{
+  const m={ArrowUp:'u',w:'u',ArrowDown:'d',s:'d',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r'}[e.key];
+  if(m){e.preventDefault();turn(...dirs[m])}
+});
+let tx=0,ty=0,ts=false;
+document.body.addEventListener('touchstart',e=>{if(e.target.closest('button,a,.ov'))return;const t=e.touches[0];tx=t.clientX;ty=t.clientY;ts=true},{passive:true});
+document.body.addEventListener('touchmove',e=>{
+  if(!ts)return;const t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>18){ts=false;Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1)}
+},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&S.run){S.run=false;S.paused=true}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.paused){S.paused=false;S.run=!S.over}});
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
+markSeg();newGame();fit();requestAnimationFrame(loop);
+window.__SN={get S(){return S},step,turn};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

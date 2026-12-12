@@ -1,0 +1,57 @@
+/* ApriCode design system v20 — "Harvest mix": lemon cream + olive base, apricot / butter / salmon / sage accents. */
+@font-face{font-family:"Poppins";font-weight:400 600;font-display:swap;src:local("Poppins Medium"),local("Poppins-Medium"),url(fonts/Poppins-Medium.ttf) format("truetype")}
+@font-face{font-family:"Poppins";font-weight:700 900;font-display:swap;src:local("Poppins Bold"),local("Poppins-Bold"),url(fonts/Poppins-Bold.ttf) format("truetype")}
+:root{
+  /* palette */
+  --cream:#FEF9D6;--cream2:#F7F0C9;--khaki:#DAD7B5;--olivegrey:#868570;--olive:#545032;
+  --apricot:#F79A6B;--apricot-d:#E07A48;--butter:#FFD587;--salmon:#FFB39A;--sage:#A8C08A;--sage-d:#6F8B55;--peach:#F4D5B5;--linen:#F3E9DF;
+  /* roles */
+  --bg1:var(--cream);--bg2:#F6EDC8;--ink:#46422A;--mute:#7A7860;--line:rgba(84,80,50,.14);
+  --acc:var(--apricot-d);--acc2:var(--butter);--vio:var(--olive);--sky:var(--sage);--mint:var(--sage);--sun:#F5B83D;
+  --glass:rgba(255,255,255,.78);--edge:rgba(218,215,181,.9);
+  --shadow:0 6px 18px rgba(84,80,50,.12);--shadow-lg:0 20px 50px rgba(60,56,30,.25);
+  --coral:var(--apricot);--purple:var(--olive);
+  box-sizing:border-box}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:var(--bg1);
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+/* two soft sun-shapes in the background */
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;pointer-events:none}
+body::before{width:70vmax;height:70vmax;background:radial-gradient(circle,rgba(255,213,135,.55),rgba(255,213,135,0) 65%);top:-30vmax;right:-30vmax}
+body::after{width:70vmax;height:70vmax;background:radial-gradient(circle,rgba(168,192,138,.38),rgba(168,192,138,0) 65%);bottom:-32vmax;left:-30vmax}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* buttons — solid, tactile, with a pressed edge */
+.big{font:inherit;font-weight:700;font-size:17px;color:#fff;border:0;border-radius:18px;padding:15px 20px;background:var(--apricot);box-shadow:0 5px 0 var(--apricot-d),0 10px 20px rgba(224,122,72,.25);cursor:pointer;transition:transform .1s,box-shadow .1s,filter .12s;text-decoration:none;display:block;text-align:center;width:100%;margin-bottom:5px}
+.big:hover{filter:brightness(1.04)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--apricot-d),0 3px 8px rgba(224,122,72,.2)}
+.big.alt{background:var(--olive);color:var(--cream);box-shadow:0 5px 0 #37341F,0 10px 20px rgba(60,56,30,.22)}
+.big.alt:active{box-shadow:0 1px 0 #37341F}
+.big.sun{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--khaki),0 8px 16px rgba(84,80,50,.1)}
+.big.sun:active{box-shadow:0 1px 0 var(--khaki)}
+.big.sm{font-size:15px;padding:12px 16px;border-radius:16px}
+.big:disabled{opacity:.5;cursor:default}
+/* cards & overlays */
+.card{background:#FFFDF2;border:2px solid var(--khaki);border-radius:28px;box-shadow:var(--shadow-lg);padding:26px 20px 18px;width:100%;max-width:340px;max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px);overflow:auto;text-align:center;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--olive)}
+.card p{margin:0;font-weight:500;font-size:14.5px;line-height:1.5;color:var(--mute)}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(60,56,30,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:20;padding:15px}
+.ov.show{display:flex;animation:ovin .32s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes ovin{from{opacity:0;transform:scale(.94) translateY(16px)}to{opacity:1;transform:none}}
+/* segmented control */
+.seg{display:flex;gap:4px;padding:4px;border-radius:18px;background:var(--cream2);border:1.5px solid var(--khaki)}
+.seg button{flex:1;font:inherit;font-weight:600;font-size:13px;line-height:1.3;padding:10px 2px;border:0;border-radius:14px;background:transparent;color:var(--mute);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.seg button.sel{background:#fff;color:var(--apricot-d);box-shadow:0 2px 0 var(--khaki),0 3px 8px rgba(84,80,50,.12)}
+/* square icon button */
+.ib{width:44px;height:44px;border:2px solid var(--khaki);border-radius:15px;background:#fff;box-shadow:0 3px 0 var(--khaki);font-size:20px;cursor:pointer;display:grid;place-items:center;text-decoration:none;color:var(--ink);padding:0;flex:none;transition:transform .1s,box-shadow .1s}
+.ib:active{transform:translateY(3px);box-shadow:0 0 0 var(--khaki)}
+.ib svg{width:22px;height:22px}
+.lnk{color:var(--mute);font-weight:600;text-decoration:none;font-size:14px;padding:4px}
+.lnk:hover{color:var(--apricot-d)}
+/* shared top bar + small pills */
+.top{display:flex;align-items:center;gap:8px}
+.top h1{flex:1;margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em;color:var(--olive);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chipx{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--khaki);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;color:var(--ink);box-shadow:0 2px 0 var(--khaki)}
+:focus-visible{outline:3px solid var(--apricot-d);outline-offset:2px}
