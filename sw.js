@@ -1,5 +1,5 @@
 /* Change the number in CACHE every time you publish an update. */
-const CACHE = 'apricode-version-21';
+const CACHE = 'apricode-version-20';
 const FILES = ['./', './index.html', './flappy.html', './connect4.html', './mergefruits.html', './spot.html', './balldrop.html', './tictactoe.html', './crackcode.html', './tetris.html', './tower.html', './snake.html', './memory.html', './mines.html', './blocks.html', './slice.html', './breakout.html', './watersort.html', './chess.html', './stars.html', './fishing.html', './knifehit.html', './whackamole.html', './simon.html', './airhockey.html', './logo.png', './checkers.html', './fx.js', './theme.css', './pwa.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/Poppins-Medium.ttf', './fonts/Poppins-Bold.ttf'];
 const OK = new Set(FILES.map(f => new URL(f, self.location).pathname));
 
