@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Knife Hit · ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;background:linear-gradient(180deg,#FFF6D8,#F6EDC8);box-shadow:var(--shadow);touch-action:none}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Knife Hit</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">🔪 <b id="sc">0</b></span><span class="chipx">🏆 <b id="bs">0</b></span><span class="chipx">Stage <b id="lv">1</b></span><span class="chipx">🍎 <b id="ap">0</b></span></div>
+  <div id="bw"><canvas id="cv"></canvas></div>
+<div class="ov show" id="menu"><div class="card"><h2>Knife Hit</h2><p>Tap to throw a knife into the spinning log. Throw all your knives to break it and reach the next stage. <b>Don't hit a knife that's already stuck</b> — that ends the game! Hit 🍎 apples for bonus points.</p><button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to ApriCode Games</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><a class="lnk" href="./">← ApriCode Games</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const cv=$('cv'),cx=cv.getContext('2d');let W=300,H=500,dpr=1;
+let S,best=parseInt(LS.g('kh_best','0'),10)||0,apples=parseInt(LS.g('kh_apples','0'),10)||0,gen=0;
+function fit(){const r=cv.getBoundingClientRect();W=Math.max(220,r.width);H=Math.max(300,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr}
+const LR=()=>Math.min(W*.27,H*.17),LY=()=>H*.3,KL=()=>Math.min(70,H*.12);
+function stage(n){
+  const boss=n%5===0,cnt=Math.min(12,5+Math.floor(n/1.5))+(boss?2:0);
+  const stuck=[];const pre=Math.min(4,Math.floor((n-1)/2));
+  for(let i=0;i<pre;i++){let a,ok;do{a=Math.random()*Math.PI*2;ok=stuck.every(b=>angDist(a,b)>.5)}while(!ok);stuck.push(a)}
+  const apples=[];if(Math.random()<.7){let a,ok,k=0;do{a=Math.random()*Math.PI*2;ok=stuck.every(b=>angDist(a,b)>.4);k++}while(!ok&&k<50);apples.push({a,hit:false})}
+  S.log={ang:0,spd:1.6+n*.12,boss,t:0,mode:boss?2:(n>2?1:0),hits:0,shake:0};S.stuck=stuck.map(a=>({a,pre:true}));S.apples=apples;S.left=cnt;S.total=cnt;S.fly=null;S.lvl=n;$('lv').textContent=n+(boss?' 👑':'');
+}
+function angDist(a,b){let d=Math.abs(((a-b)%(Math.PI*2)+Math.PI*2)%(Math.PI*2));return Math.min(d,Math.PI*2-d)}
+function newGame(){gen++;S={sc:0,over:false,run:true,parts:[],pops:[],flash:0,bounce:null,breakT:0};stage(1);$('sc').textContent=0;$('bs').textContent=best;$('ap').textContent=apples}
+function speedAt(L,dt){
+  L.t+=dt;
+  if(L.mode===0)return L.spd;
+  if(L.mode===1)return L.spd*(1+.6*Math.sin(L.t*1.3));          // speeds up and slows down
+  const ph=Math.floor(L.t/1.8)%3;return L.spd*[1.4,-1.1,2][ph];      // boss: reverses
+}
+function throwK(){
+  if(!S||!S.run||S.over||S.fly||S.breakT>0||S.left<=0)return;
+  S.fly={y:H-KL()*1.3};S.left--;AP.tone(380,.05,'triangle',.07,0,700);
+}
+function step(dt){
+  const L=S.log;
+  if(S.breakT>0){S.breakT-=dt;if(S.breakT<=0)stage(S.lvl+1)}
+  else{L.ang+=speedAt(L,dt)*dt}
+  L.shake=Math.max(0,L.shake-dt*6);S.flash=Math.max(0,S.flash-dt);
+  if(S.fly){
+    S.fly.y-=H*2.6*dt;const tipY=LY()+LR()+KL()*.28;
+    if(S.fly.y<=tipY){
+      // knife reaches the log at the bottom point -> local angle relative to log
+      const a=((Math.PI/2-L.ang)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+      const clash=S.stuck.some(k=>angDist(k.a,a)<.21);
+      if(clash){S.fly=null;S.bounce={x:W/2,y:tipY+10,vx:(Math.random()<.5?-1:1)*160,vy:-120,r:0};lose();return}
+      S.stuck.push({a});S.fly=null;L.shake=1;L.hits++;
+      S.sc++;AP.tone(200,.06,'square',.08,0,120);AP.vib(12);
+      for(let i=0;i<6;i++)S.parts.push({x:W/2+(Math.random()-.5)*16,y:tipY,vx:(Math.random()-.5)*160,vy:Math.random()*120,l:.6,c:'#C89060',r:2.5});
+      for(const ap of S.apples){if(!ap.hit&&angDist(ap.a,a)<.24){ap.hit=true;apples++;LS.s('kh_apples',apples);$('ap').textContent=apples;S.sc+=2;S.pops.push({x:W/2,y:tipY+30,t:'🍎 +2',l:1});AP.sfx.good();
+        for(let i=0;i<10;i++){const q=Math.random()*6.3;S.parts.push({x:W/2,y:tipY,vx:Math.cos(q)*140,vy:Math.sin(q)*140,l:.7,c:'#E0503C',r:3})}}}
+      $('sc').textContent=S.sc;if(S.sc>best){best=S.sc;LS.s('kh_best',best);$('bs').textContent=best}
+      if(S.left<=0){ // log breaks
+        S.breakT=1.1;S.sc+=L.boss?10:3;$('sc').textContent=S.sc;if(S.sc>best){best=S.sc;LS.s('kh_best',best);$('bs').textContent=best}
+        AP.sfx.win();AP.vib([30,30,60]);if(L.boss)AP.confetti(90);
+        S.pops.push({x:W/2,y:LY(),t:L.boss?'👑 Boss beaten! +10':'Stage clear! +3',l:1.2});
+        for(let i=0;i<5;i++){const q=i/5*6.28;S.parts.push({x:W/2+Math.cos(q)*20,y:LY()+Math.sin(q)*20,vx:Math.cos(q)*220,vy:Math.sin(q)*220-60,l:1.1,c:'#B5763E',r:LR()*.35,chunk:1,rot:q})}
+      }
+    }
+  }
+  if(S.bounce){const b=S.bounce;b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=dt*12}
+  for(const p of S.parts){p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.rot!==undefined)p.rot+=dt*5}S.parts=S.parts.filter(p=>p.l>0);
+  for(const p of S.pops)p.l-=dt;S.pops=S.pops.filter(p=>p.l>0);
+}
+function lose(){S.over=true;S.flash=.5;AP.sfx.bad();AP.vib([80,40,140]);const g=gen;
+  setTimeout(()=>{if(g!==gen)return;S.run=false;const nb=S.sc>=best&&S.sc>0;$('eT').textContent=nb?'🏆 New best!':'💥 Clang!';$('eM').textContent='You reached stage '+S.lvl+' with '+S.sc+' points. Best: '+best+'.';if(nb)AP.confetti(100);$('end').classList.add('show')},1000)}
+function knife(x,y,ang,len){
+  cx.save();cx.translate(x,y);cx.rotate(ang);const w=len*.13;
+  // blade pointing up (towards -y), handle at +y
+  cx.fillStyle='#E8E6D8';cx.beginPath();cx.moveTo(0,-len*.55);cx.lineTo(w*.55,-len*.1);cx.lineTo(w*.55,len*.05);cx.lineTo(-w*.55,len*.05);cx.lineTo(-w*.55,-len*.25);cx.closePath();cx.fill();
+  cx.fillStyle='#fff';cx.fillRect(-w*.1,-len*.4,w*.25,len*.38);
+  cx.fillStyle='#545032';cx.fillRect(-w*.8,len*.05,w*1.6,len*.07);
+  cx.fillStyle='#E07A48';cx.beginPath();if(cx.roundRect)cx.roundRect(-w*.5,len*.12,w,len*.36,w*.4);else cx.rect(-w*.5,len*.12,w,len*.36);cx.fill();
+  cx.restore();
+}
+function draw(){
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const L=S.log,R=LR(),ly=LY()+(L.shake?(Math.random()-.5)*3*L.shake:0)-L.shake*4,K=KL();
+  // stuck knives (drawn behind the log): knife sits outside the rim pointing at centre
+  if(S.breakT<=0){
+    for(const k of S.stuck){const a=k.a+L.ang;const px=W/2+Math.cos(a)*(R+K*.28),py=ly+Math.sin(a)*(R+K*.28);knife(px,py,a+Math.PI/2+Math.PI,K)}
+    // log
+    cx.save();cx.translate(W/2,ly);cx.rotate(L.ang);
+    cx.fillStyle=L.boss?'#8A5F7E':'#B5763E';cx.beginPath();cx.arc(0,0,R,0,7);cx.fill();
+    cx.fillStyle=L.boss?'#A97A9B':'#D9A066';cx.beginPath();cx.arc(0,0,R*.88,0,7);cx.fill();
+    cx.strokeStyle=L.boss?'rgba(80,40,70,.35)':'rgba(120,70,30,.35)';cx.lineWidth=2;for(let i=1;i<=4;i++){cx.beginPath();cx.arc(R*.04*i,0,R*.18*i,0,7);cx.stroke()}
+    for(let i=0;i<6;i++){const a=i/6*6.28;cx.fillStyle='rgba(120,70,30,.25)';cx.beginPath();cx.arc(Math.cos(a)*R*.94,Math.sin(a)*R*.94,R*.05,0,7);cx.fill()}
+    if(L.boss){cx.font=(R*.6)+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('👑',0,0)}
+    for(const ap of S.apples){if(ap.hit)continue;const ax=Math.cos(ap.a)*(R+12),ay=Math.sin(ap.a)*(R+12);cx.save();cx.translate(ax,ay);cx.rotate(ap.a+Math.PI/2);cx.fillStyle='#E0503C';cx.beginPath();cx.arc(0,0,11,0,7);cx.fill();cx.fillStyle='#8DB36B';cx.beginPath();cx.ellipse(4,-11,5,2.5,-.5,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.arc(-4,-3,3,0,7);cx.fill();cx.restore()}
+    cx.restore();
+  }
+  // flying knife
+  if(S.fly)knife(W/2,S.fly.y,0,K);
+  else if(!S.over&&S.left>0&&S.breakT<=0)knife(W/2,H-K*1.3,0,K);
+  if(S.bounce)knife(S.bounce.x,S.bounce.y,S.bounce.r,K);
+  // remaining knives column
+  for(let i=0;i<S.total;i++){const y=H-18-i*16,used=i>=S.left;cx.save();cx.globalAlpha=used?.25:.9;cx.translate(22,y);cx.rotate(-Math.PI/4);cx.fillStyle=used?'#868570':'#545032';cx.fillRect(-2,-9,4,18);cx.restore()}
+  for(const p of S.parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l));cx.fillStyle=p.c;if(p.chunk){cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,p.r*2,0,1.26);cx.closePath();cx.fill();cx.restore()}else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}}cx.globalAlpha=1;
+  cx.textAlign='center';cx.font='800 20px Poppins,sans-serif';
+  for(const p of S.pops){cx.globalAlpha=Math.min(1,p.l*2);cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText(p.t,p.x,p.y-(1.2-p.l)*30);cx.fillStyle='#E07A48';cx.fillText(p.t,p.x,p.y-(1.2-p.l)*30)}cx.globalAlpha=1;
+  if(S.flash>0){cx.fillStyle='rgba(224,80,60,'+S.flash*.5+')';cx.fillRect(0,0,W,H)}
+}
+let last=0;
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(S){if(S.run)step(dt);draw()}requestAnimationFrame(loop)}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();throwK()});
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();throwK()}});
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');newGame()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+addEventListener('resize',fit);
+fit();newGame();S.run=false;requestAnimationFrame(loop);
+window.__KH={get S(){return S},throwK,angDist};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
