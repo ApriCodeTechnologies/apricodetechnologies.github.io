@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bee Garden · ApriCode Games</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;box-shadow:var(--shadow);touch-action:none}
+#hb{height:12px;border-radius:7px;background:rgba(84,80,50,.12);overflow:hidden;position:relative}
+#hb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFCF5A,#F5B83D);transition:width .3s}
+#hb span{position:absolute;inset:0;display:grid;place-items:center;font-size:9.5px;font-weight:800;color:var(--olive);line-height:1}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Bee Garden</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">🍯 <b id="sc">0</b></span><span class="chipx">🏆 <b id="bs">0</b></span><span class="chipx">☀️ Day <b id="dy">1</b></span><span class="chipx" id="hp">❤️❤️❤️</span></div>
+  <div id="hb"><i id="hi"></i><span id="ht"></span></div>
+  <div id="bw"><canvas id="cv"></canvas></div>
+<div class="ov show" id="menu"><div class="card"><h2>Bee Garden</h2><p>Touch and drag to fly the bee. Visit glowing flowers 🌼 to collect nectar (up to 5), then fly back to the hive 🍯 to make honey. <b>The more you carry in one trip, the more honey you get!</b></p><p>Fill the hive before night falls. Watch out: 🕸️ webs make you drop your nectar, and 🐝 wasps sting (lose a heart).</p><button class="big" id="go">▶ Fly!</button><a class="lnk" href="./">← Back to ApriCode Games</a></div></div>
+<div class="ov" id="day"><div class="card"><h2 id="dT"></h2><p id="dM"></p><button class="big" id="next">Next day ▶</button></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><a class="lnk" href="./">← ApriCode Games</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const cv=$('cv'),cx=cv.getContext('2d');let W=300,H=500,dpr=1;
+let S,best=parseInt(LS.g('bg_best','0'),10)||0,gen=0,grass=[];
+const CARRY=5,DAY=55;
+const PET=['#F79A6B','#F59BA0','#FFFDF2','#C9A2C4','#7FA7C9','#FFCF5A'];
+function fit(){const r=cv.getBoundingClientRect();const ow=W,oh=H;W=Math.max(220,r.width);H=Math.max(320,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+  grass=[];for(let i=0;i<Math.ceil(W/9);i++)grass.push({x:i*9+Math.random()*6,h:8+Math.random()*12,p:Math.random()*6});
+  if(S){const sx=W/ow,sy=H/oh;S.b.x*=sx;S.b.y*=sy;S.b.tx=S.b.x;S.b.ty=S.b.y;S.flowers.forEach(f=>{f.x*=sx;f.y*=sy});S.webs.forEach(w=>{w.x*=sx;w.y*=sy});S.hive={x:W*.5,y:Math.max(46,H*.1)}}}
+const R=()=>Math.min(W,H);
+function hearts(){$('hp').textContent='❤️'.repeat(Math.max(0,S.hp))+'🖤'.repeat(Math.max(0,3-S.hp))}
+function need(d){return 18+d*8}
+function newGame(){gen++;S={day:1,sc:0,hp:3,run:true,over:false,parts:[],pops:[]};$('bs').textContent=best;startDay()}
+function startDay(){
+  const d=S.day;S.hive={x:W*.5,y:Math.max(46,H*.1)};S.b={x:W*.5,y:H*.28,tx:W*.5,ty:H*.28,vx:0,vy:0,carry:0,stuck:0,inv:0,face:1};
+  S.honey=0;S.t=0;S.flowers=[];S.wasps=[];S.webs=[];S.run=true;S.dayOver=false;
+  const nf=Math.max(6,Math.min(10,Math.round(W*H/26000)));for(let i=0;i<nf;i++)addFlower(true);
+  const nw=Math.min(4,Math.floor((d+1)/2));for(let i=0;i<nw;i++)addWeb();
+  const ns=Math.min(4,Math.floor(d/1.5));for(let i=0;i<ns;i++)addWasp();
+  $('dy').textContent=d;$('sc').textContent=S.sc;hearts();bar();
+}
+function freeSpot(minD){for(let k=0;k<60;k++){const x=30+Math.random()*(W-60),y=H*.28+Math.random()*(H*.62);
+  if(Math.hypot(x-S.hive.x,y-S.hive.y)<R()*.25)continue;
+  if(S.flowers.some(f=>Math.hypot(f.x-x,f.y-y)<minD)||S.webs.some(w=>Math.hypot(w.x-x,w.y-y)<minD))continue;return{x,y}}return{x:30+Math.random()*(W-60),y:H*.5+Math.random()*H*.35}}
+function addFlower(init){const p=freeSpot(R()*.16);S.flowers.push({x:p.x,y:p.y,c:PET[(Math.random()*PET.length)|0],grow:init?Math.random()*.6+.4:0,ready:false,regrow:0,size:R()*.045*(.9+Math.random()*.3),sw:Math.random()*6,gold:Math.random()<.08})}
+function addWeb(){const p=freeSpot(R()*.2);S.webs.push({x:p.x,y:p.y,r:R()*.075})}
+function addWasp(){const d=S.day;S.wasps.push({x:Math.random()<.5?-20:W+20,y:H*(.35+Math.random()*.5),vx:0,vy:0,sp:R()*(.22+Math.min(.18,d*.025)),ph:Math.random()*6,mode:'patrol',tx:Math.random()*W,ty:H*(.3+Math.random()*.6),cd:0})}
+function bar(){const n=need(S.day);$('hi').style.width=Math.min(100,S.honey/n*100)+'%';$('ht').textContent='Hive '+S.honey+' / '+n+'   ·   '+Math.max(0,Math.ceil(DAY-S.t))+'s until night'}
+function pop(x,y,t,c){S.pops.push({x,y,t,l:1.2,c:c||'#E07A48'})}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const q=Math.random()*6.3,v=40+Math.random()*120;S.parts.push({x,y,vx:Math.cos(q)*v,vy:Math.sin(q)*v,l:.8,c})}}
+function step(dt){
+  S.t+=dt;if((S.t*4|0)!==((S.t-dt)*4|0))bar();
+  const b=S.b;b.inv=Math.max(0,b.inv-dt);
+  // bee flies towards finger with smooth acceleration
+  if(b.stuck>0){b.stuck-=dt;b.vx*=.8;b.vy*=.8}
+  else{const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy),max=R()*(.95-b.carry*.06);
+    const want=Math.min(max,d*6);const ax=(d?dx/d*want:0)-b.vx,ay=(d?dy/d*want:0)-b.vy;b.vx+=ax*Math.min(1,dt*8);b.vy+=ay*Math.min(1,dt*8)}
+  b.x=Math.max(14,Math.min(W-14,b.x+b.vx*dt));b.y=Math.max(14,Math.min(H-14,b.y+b.vy*dt));if(Math.abs(b.vx)>8)b.face=b.vx>0?1:-1;
+  // flowers
+  for(const f of S.flowers){if(!f.ready){f.grow=Math.min(1,f.grow+dt/(4+Math.random()*.1));if(f.grow>=1)f.ready=true}
+    if(f.ready&&b.carry<CARRY&&b.stuck<=0&&Math.hypot(f.x-b.x,f.y-b.y)<f.size*1.6){f.ready=false;f.grow=0;const v=f.gold?3:1;b.carry=Math.min(CARRY,b.carry+v);f.gold=Math.random()<.08;
+      AP.tone(660+b.carry*90,.08,'triangle',.08);AP.vib(8);burst(f.x,f.y,'#FFD587',8);pop(f.x,f.y-20,v>1?'✨ +3 nectar':'+1 nectar','#B07A20');if(b.carry>=CARRY)pop(b.x,b.y-36,'Full! Back to the hive','#545032')}}
+  // hive
+  const h=S.hive;if(b.carry>0&&Math.hypot(h.x-b.x,h.y-b.y)<R()*.09){
+    const n=b.carry,gain=n*(n+1)/2;S.honey+=gain;S.sc+=gain;b.carry=0;AP.sfx.good();AP.vib(15);burst(h.x,h.y+10,'#F5B83D',14);pop(h.x,h.y+40,'🍯 +'+gain+(n>=4?'  Big trip!':''),'#E07A48');
+    $('sc').textContent=S.sc;if(S.sc>best){best=S.sc;LS.s('bg_best',best);$('bs').textContent=best}bar();
+    if(S.honey>=need(S.day))return endDay(true)}
+  // webs
+  for(const w of S.webs){if(b.stuck<=0&&b.inv<=0&&Math.hypot(w.x-b.x,w.y-b.y)<w.r*.85){b.stuck=1.1;b.inv=2;b.vx=b.vy=0;if(b.carry){pop(b.x,b.y-28,'🕸️ Nectar lost!','#545032');b.carry=0}else pop(b.x,b.y-28,'🕸️ Stuck!','#545032');AP.tone(180,.25,'sawtooth',.06,0,120);AP.vib(40)}}
+  // wasps: patrol, chase the bee when close
+  for(const w of S.wasps){w.ph+=dt*20;w.cd=Math.max(0,w.cd-dt);const d=Math.hypot(b.x-w.x,b.y-w.y);
+    if(d<R()*.35&&w.cd<=0){w.mode='chase'}else if(d>R()*.55)w.mode='patrol';
+    let tx=w.tx,ty=w.ty;if(w.mode==='chase'){tx=b.x;ty=b.y}else if(Math.hypot(tx-w.x,ty-w.y)<20){w.tx=20+Math.random()*(W-40);w.ty=H*(.25+Math.random()*.7)}
+    // wasps avoid the hive
+    if(Math.hypot(h.x-w.x,h.y-w.y)<R()*.2){tx=w.x+(w.x-h.x);ty=w.y+(w.y-h.y)}
+    const dx=tx-w.x,dy=ty-w.y,dd=Math.hypot(dx,dy)||1,sp=w.sp*(w.mode==='chase'?1:.7);
+    w.vx+=(dx/dd*sp-w.vx)*Math.min(1,dt*3);w.vy+=(dy/dd*sp-w.vy)*Math.min(1,dt*3);w.x+=w.vx*dt;w.y+=w.vy*dt;
+    if(d<R()*.05&&b.inv<=0){S.hp--;hearts();b.inv=2.2;w.cd=2.5;w.mode='patrol';w.tx=Math.random()*W;w.ty=H*.9;b.carry=0;b.vx=(b.x-w.x)*8;b.vy=(b.y-w.y)*8;
+      AP.sfx.bad();AP.vib([60,40,100]);S.flash=.4;pop(b.x,b.y-30,'Ouch! Stung','#E0503C');if(S.hp<=0)return die()}}
+  S.flash=Math.max(0,(S.flash||0)-dt);
+  for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;p.l-=dt}S.parts=S.parts.filter(p=>p.l>0);
+  for(const p of S.pops)p.l-=dt;S.pops=S.pops.filter(p=>p.l>0);
+  if(S.t>=DAY)endDay(false);
+}
+function endDay(ok){
+  S.run=false;S.dayOver=true;const g=gen;
+  if(ok){const bonus=Math.round(Math.max(0,DAY-S.t))*2+S.hp*5;S.sc+=bonus;$('sc').textContent=S.sc;if(S.sc>best){best=S.sc;LS.s('bg_best',best);$('bs').textContent=best}
+    AP.sfx.win();AP.confetti(90);
+    setTimeout(()=>{if(g!==gen)return;$('dT').textContent='🌙 Day '+S.day+' done!';$('dM').textContent='The hive is full! Time bonus +'+bonus+'. Tomorrow you need '+need(S.day+1)+' honey — and there will be more danger.';$('day').classList.add('show')},700)}
+  else die('night');
+}
+function die(why){S.over=true;S.run=false;const g=gen;
+  setTimeout(()=>{if(g!==gen)return;AP.sfx.lose();const nb=S.sc>=best&&S.sc>0;$('eT').textContent=nb?'🏆 New record!':(why==='night'?'🌙 Night fell':'🐝 Too many stings');
+    $('eM').textContent=(why==='night'?'The hive wasn\'t full before night. ':'')+'You reached day '+S.day+' with '+S.sc+' honey. Best: '+best+'.';if(nb)AP.confetti(110);$('end').classList.add('show')},800)}
+/* drawing */
+function flower(f,t){
+  const s=f.size*(.35+.65*f.grow),sw=Math.sin(t*1.5+f.sw)*2;
+  cx.strokeStyle='#6F8B55';cx.lineWidth=3;cx.beginPath();cx.moveTo(f.x,f.y+s*2.2);cx.quadraticCurveTo(f.x+sw,f.y+s,f.x,f.y);cx.stroke();
+  cx.fillStyle='#8DB36B';cx.beginPath();cx.ellipse(f.x+s*.6,f.y+s*1.5,s*.5,s*.22,-.5,0,7);cx.fill();
+  if(f.ready){cx.fillStyle=f.gold?'rgba(255,215,90,.45)':'rgba(255,240,170,.4)';cx.beginPath();cx.arc(f.x,f.y,s*1.9+Math.sin(t*4+f.sw)*2,0,7);cx.fill()}
+  cx.fillStyle=f.gold?'#F5B83D':f.c;for(let i=0;i<6;i++){const a=i/6*6.283+t*.2;cx.beginPath();cx.ellipse(f.x+Math.cos(a)*s*.8,f.y+Math.sin(a)*s*.8,s*.6,s*.36,a,0,7);cx.fill()}
+  cx.fillStyle=f.ready?'#F5B83D':'#C9C6A4';cx.beginPath();cx.arc(f.x,f.y,s*.48,0,7);cx.fill();
+  if(f.ready){cx.fillStyle='#FFF3B0';for(let i=0;i<3;i++){cx.beginPath();cx.arc(f.x+Math.cos(i*2.1)*s*.2,f.y+Math.sin(i*2.1)*s*.2,1.6,0,7);cx.fill()}}
+}
+function bee(x,y,face,t,carry,isW,blink){
+  cx.save();cx.translate(x,y);cx.scale(face,1);const r=R()*(isW?.036:.04);
+  if(blink&&((t*10)|0)%2)cx.globalAlpha=.4;
+  cx.fillStyle='rgba(255,255,255,.75)';const fl=Math.sin(t*60)*.4;cx.beginPath();cx.ellipse(-r*.2,-r*.9,r*.55,r*.85,-.5+fl,0,7);cx.fill();cx.beginPath();cx.ellipse(r*.3,-r*.95,r*.45,r*.75,.4-fl,0,7);cx.fill();
+  cx.fillStyle=isW?'#E8A21E':'#FFCF5A';cx.beginPath();cx.ellipse(0,0,r*1.2,r*.85,0,0,7);cx.fill();
+  cx.fillStyle='#2b2a1c';cx.save();cx.beginPath();cx.ellipse(0,0,r*1.2,r*.85,0,0,7);cx.clip();for(const sx of isW?[-.6,-.1,.4]:[-.5,.1])cx.fillRect(sx*r,-r,r*.28,r*2);cx.restore();
+  cx.beginPath();cx.moveTo(-r*1.15,0);cx.lineTo(-r*1.6,isW?r*.1:0);cx.lineTo(-r*1.1,r*.25);cx.fill();
+  cx.fillStyle='#2b2a1c';cx.beginPath();cx.arc(r*.95,-r*.15,r*.48,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(r*1.12,-r*.25,r*.17,0,7);cx.fill();
+  if(isW){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(r*.85,-r*.55);cx.lineTo(r*1.25,-r*.4);cx.stroke()}
+  else{cx.strokeStyle='#2b2a1c';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(r*1.1,-r*.6);cx.quadraticCurveTo(r*1.3,-r*1.2,r*1.6,-r*1.1);cx.stroke();cx.fillStyle='#F79A6B';cx.beginPath();cx.arc(r*.75,r*.05,r*.12,0,7);cx.fill()}
+  cx.restore();
+  if(!isW&&carry){for(let i=0;i<CARRY;i++){cx.fillStyle=i<carry?'#F5B83D':'rgba(84,80,50,.25)';cx.beginPath();cx.arc(x-((CARRY-1)*7)/2+i*7,y+r*1.6,2.8,0,7);cx.fill()}}
+}
+function draw(){
+  const t=performance.now()/1000;cx.setTransform(dpr,0,0,dpr,0,0);
+  const night=Math.max(0,(S.t-DAY*.7)/(DAY*.3));
+  let g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#FFF3C4');g.addColorStop(.25,'#E4EDD6');g.addColorStop(1,'#B9CF9B');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<3;i++){const X=((i*W*.4+t*10)%(W+100))-50;cx.beginPath();cx.arc(X,H*.06+i*14,12,0,7);cx.arc(X+14,H*.06+i*14-5,14,0,7);cx.arc(X+28,H*.06+i*14,10,0,7);cx.fill()}
+  for(const gr of grass){cx.strokeStyle='#8DB36B';cx.lineWidth=2;cx.beginPath();cx.moveTo(gr.x,H);cx.lineTo(gr.x+Math.sin(t+gr.p)*3,H-gr.h);cx.stroke()}
+  // webs
+  for(const w of S.webs){cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=1.2;for(let i=0;i<8;i++){const a=i/8*6.283;cx.beginPath();cx.moveTo(w.x,w.y);cx.lineTo(w.x+Math.cos(a)*w.r,w.y+Math.sin(a)*w.r);cx.stroke()}
+    for(let k=1;k<=3;k++){cx.beginPath();for(let i=0;i<=8;i++){const a=i/8*6.283;cx.lineTo(w.x+Math.cos(a)*w.r*k/3.2,w.y+Math.sin(a)*w.r*k/3.2)}cx.stroke()}
+    cx.fillStyle='#2b2a1c';cx.beginPath();cx.arc(w.x+w.r*.2,w.y-w.r*.1,4,0,7);cx.fill();cx.strokeStyle='#2b2a1c';cx.lineWidth=1;for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(w.x+w.r*.2,w.y-w.r*.1);cx.lineTo(w.x+w.r*.2+(i<2?-1:1)*7,w.y-w.r*.1+(i%2?5:-5));cx.stroke()}}
+  for(const f of S.flowers)flower(f,t);
+  // hive
+  const h=S.hive,hr=R()*.085;cx.strokeStyle='#7A5A3A';cx.lineWidth=4;cx.beginPath();cx.moveTo(h.x-hr*2,h.y-hr*1.3);cx.lineTo(h.x+hr*2,h.y-hr*1.3);cx.stroke();
+  cx.fillStyle='#F5B83D';for(let i=0;i<4;i++){const w=hr*(1.1+[0,.35,.3,0][i]*1.2)*(1-i*.05);cx.beginPath();cx.ellipse(h.x,h.y-hr*.9+i*hr*.55,w,hr*.38,0,0,7);cx.fill()}
+  cx.strokeStyle='rgba(176,122,32,.5)';cx.lineWidth=2;for(let i=1;i<4;i++){cx.beginPath();cx.ellipse(h.x,h.y-hr*.9+i*hr*.55-hr*.27,hr*1.15,hr*.12,0,0,Math.PI);cx.stroke()}
+  cx.fillStyle='#5A3A20';cx.beginPath();cx.ellipse(h.x,h.y+hr*.5,hr*.3,hr*.22,0,0,7);cx.fill();
+  const fillp=Math.min(1,S.honey/need(S.day));cx.fillStyle='rgba(255,255,255,.9)';cx.font='700 11px Poppins,sans-serif';cx.textAlign='center';cx.fillText(Math.round(fillp*100)+'%',h.x,h.y+hr*1.25);
+  for(const w of S.wasps)bee(w.x,w.y,w.vx>0?1:-1,t,0,true,false);
+  bee(S.b.x,S.b.y+(S.b.stuck>0?0:Math.sin(t*6)*2),S.b.face,t,S.b.carry,false,S.b.inv>0&&S.b.stuck<=0);
+  for(const p of S.parts){cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,2.6,0,7);cx.fill()}cx.globalAlpha=1;
+  cx.font='800 15px Poppins,sans-serif';for(const p of S.pops){const y=p.y-(1.2-p.l)*24;cx.globalAlpha=Math.min(1,p.l*2);cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText(p.t,Math.max(70,Math.min(W-70,p.x)),y);cx.fillStyle=p.c;cx.fillText(p.t,Math.max(70,Math.min(W-70,p.x)),y)}cx.globalAlpha=1;
+  if(night>0){cx.fillStyle='rgba(40,38,70,'+night*.45+')';cx.fillRect(0,0,W,H)}
+  if(S.flash>0){cx.fillStyle='rgba(224,80,60,'+S.flash*.4+')';cx.fillRect(0,0,W,H)}
+}
+let last=0;
+function loop(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(S){if(S.run&&!S.over)step(dt);else{for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}S.parts=S.parts.filter(p=>p.l>0)}draw()}requestAnimationFrame(loop)}
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function aim(e){if(!S||!S.run)return;const p=pt(e);S.b.tx=p.x;S.b.ty=p.y-(e.pointerType==='touch'?R()*.06:0)}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();aim(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse'||true)aim(e)});
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');$('day').classList.remove('show');fit();newGame()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('next').addEventListener('click',()=>{$('day').classList.remove('show');S.day++;startDay()});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+document.addEventListener('visibilitychange',()=>{if(S&&!S.over&&!S.dayOver)S.run=!document.hidden&&!$('menu').classList.contains('show')});
+addEventListener('resize',fit);
+fit();newGame();S.run=false;requestAnimationFrame(loop);
+window.__BG={get S(){return S},step,need};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
