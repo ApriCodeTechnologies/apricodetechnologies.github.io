@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Reaction Duel · Apres</title>
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#ar{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+.pad{flex:1;border:0;border-radius:26px;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .12s;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.pad b{font-size:clamp(28px,9vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.pad small{font-size:15px;font-weight:700;opacity:.9}
+.pad .pts{position:absolute;top:12px;left:16px;font-size:22px;font-weight:800}
+.pad .who{position:absolute;top:14px;right:16px;font-size:13px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.08em}
+#p2{transform:rotate(180deg)}
+#p2.bot{transform:none;cursor:default}
+.wait{background:#B8552A}.go{background:#6F8B55}.idle{background:#868570}.win{background:#F5B83D}.lose{background:#9AA08A}.foul{background:#8A5F7E}
+.lab{font-weight:700;font-size:12px;color:var(--mute);text-align:left;margin:2px 4px -6px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Reaction Duel</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div id="ar">
+    <button class="pad idle" id="p2"><span class="pts" id="s2">0</span><span class="who" id="n2">Player 2</span><b id="b2">Get ready</b><small id="m2"></small></button>
+    <button class="pad idle" id="p1"><span class="pts" id="s1">0</span><span class="who" id="n1">Player 1</span><b id="b1">Get ready</b><small id="m1"></small></button>
+  </div>
+<div class="ov show" id="menu"><div class="card"><h2>Reaction Duel</h2><p>Wait for <b>green</b>, then tap your side as fast as you can. Tap too early and your opponent gets the point! First to 5 wins.</p>
+<div class="seg" id="sM"><button>👥 2 Players</button><button>🤖 vs Robot</button></div>
+<div id="lv"><div class="lab">Robot speed</div><div class="seg" id="sL" style="margin-top:10px"><button>Relaxed</button><button>Quick</button><button>Lightning</button></div></div>
+<button class="big" id="go">▶ Start</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Rematch</button><button class="big alt" id="chg">Change mode</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const WIN=5,BOT=[[380,560],[260,380],[190,260]];
+let mode=LS.g('du_mode','two')==='bot'?'bot':'two',lvl=parseInt(LS.g('du_lvl','1'),10);if(!(lvl>=0&&lvl<=2))lvl=1;
+let G=null,gen=0,tm=null,botT=null,best=parseInt(LS.g('du_best','0'),10)||0;
+const P=[null,{pad:$('p1'),b:$('b1'),m:$('m1'),s:$('s1')},{pad:$('p2'),b:$('b2'),m:$('m2'),s:$('s2')}];
+function set(i,cls,big,small){const p=P[i];p.pad.className='pad '+cls+(i===2&&mode==='bot'?' bot':'');p.b.textContent=big;p.m.textContent=small||''}
+function both(cls,big,small){set(1,cls,big,small);set(2,cls,big,small)}
+function newMatch(){gen++;clearTimeout(tm);clearTimeout(botT);G={sc:[0,0,0],st:'idle',t0:0,round:0,times:[]};
+  $('n1').textContent=mode==='bot'?'You':'Player 1';$('n2').textContent=mode==='bot'?'🤖 Robot':'Player 2';score();nextRound()}
+function score(){P[1].s.textContent=G.sc[1];P[2].s.textContent=G.sc[2]}
+function nextRound(){
+  const g=gen;G.st='ready';G.round++;both('idle','Round '+G.round,'Get ready…');
+  tm=setTimeout(()=>{if(g!==gen)return;G.st='wait';both('wait','Wait…','Tap when it turns green');AP.tone(300,.08,'triangle',.06);
+    tm=setTimeout(()=>{if(g!==gen||G.st!=='wait')return;G.st='go';G.t0=performance.now();both('go','TAP!','');AP.tone(880,.12,'square',.1);AP.vib(30);
+      if(mode==='bot'){const r=BOT[lvl],ms=r[0]+Math.random()*(r[1]-r[0]);botT=setTimeout(()=>{if(g!==gen||G.st!=='go')return;hit(2)},ms)}
+    },1500+Math.random()*3500)},1100);
+}
+function hit(i){
+  if(!G||$('menu').classList.contains('show')||$('end').classList.contains('show'))return;
+  if(i===2&&mode==='bot'&&!G.botCall)return;
+  if(G.st==='wait'){clearTimeout(tm);clearTimeout(botT);G.st='res';const o=3-i;G.sc[o]++;score();
+    set(i,'foul','Too early!','Point to '+(o===1?P[1].pad.querySelector('.who').textContent:P[2].pad.querySelector('.who').textContent));set(o,'win','+1','They jumped too soon');AP.sfx.bad();AP.vib(60);return after()}
+  if(G.st!=='go')return;
+  clearTimeout(botT);G.st='res';const ms=Math.round(performance.now()-G.t0);G.sc[i]++;score();
+  set(i,'win',ms+' ms','Point!');set(3-i,'lose','Too slow','');AP.sfx.good();AP.vib(25);
+  if(i===1&&(mode==='bot'||true)){if(!best||ms<best){best=ms;LS.s('du_best',best);set(i,'win',ms+' ms','New personal best! ⚡')}}
+  after();
+}
+function after(){const g=gen;
+  if(G.sc[1]>=WIN||G.sc[2]>=WIN){const w=G.sc[1]>=WIN?1:2;tm=setTimeout(()=>{if(g!==gen)return;
+    if(mode==='bot'){if(w===1){AP.sfx.win();AP.confetti(120);$('eT').textContent='🎉 You win!'}else{AP.sfx.lose();$('eT').textContent='🤖 Robot wins!'}}
+    else{AP.sfx.win();AP.confetti(120);$('eT').textContent='🎉 Player '+w+' wins!'}
+    $('eM').textContent='Final score '+G.sc[1]+' – '+G.sc[2]+'. Your best reaction: '+(best?best+' ms':'–')+'.';$('end').classList.add('show')},1300);return}
+  tm=setTimeout(()=>{if(g===gen)nextRound()},1600)}
+P[1].pad.addEventListener('pointerdown',e=>{e.preventDefault();hit(1)});
+P[2].pad.addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='two')hit(2)});
+// the robot taps through this wrapper
+const _hit=hit;hit=function(i){if(i===2&&mode==='bot'){G.botCall=1;_hit(2);G.botCall=0}else _hit(i)};
+function segs(){[...$('sM').children].forEach((x,i)=>x.classList.toggle('sel',i===(mode==='two'?0:1)));[...$('sL').children].forEach((x,i)=>x.classList.toggle('sel',i===lvl));$('lv').style.display=mode==='bot'?'':'none'}
+[...$('sM').children].forEach((x,i)=>x.addEventListener('click',()=>{mode=i?'bot':'two';LS.s('du_mode',mode);segs()}));
+[...$('sL').children].forEach((x,i)=>x.addEventListener('click',()=>{lvl=i;LS.s('du_lvl',i);segs()}));
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');newMatch()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('chg').addEventListener('click',()=>{gen++;clearTimeout(tm);clearTimeout(botT);$('end').classList.remove('show');$('menu').classList.add('show')});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+segs();both('idle','Reaction Duel','');
+window.__DU={get G(){return G},hit:i=>hit(i)};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

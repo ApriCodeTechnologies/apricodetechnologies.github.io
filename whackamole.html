@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Whack-a-Mole · Apres</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;display:grid;place-items:center;min-height:0}
+#field{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--g,14px);padding:var(--g,14px);border-radius:28px;background:#A8C08A;box-shadow:0 6px 0 #6F8B55,var(--shadow);touch-action:manipulation}
+.hole{position:relative;width:var(--hs,96px);height:var(--hs,96px);border:0;padding:0;background:none;cursor:pointer;overflow:hidden;border-radius:0 0 50% 50%;-webkit-tap-highlight-color:transparent}
+.hole::after{content:'';position:absolute;left:4%;right:4%;bottom:6%;height:30%;border-radius:50%;background:#4E3A22;box-shadow:inset 0 6px 8px rgba(0,0,0,.45)}
+.hole .m{position:absolute;left:14%;right:14%;bottom:12%;height:78%;transform:translateY(105%);transition:transform .14s ease-out;z-index:1;display:grid;place-items:end center}
+.hole.up .m{transform:translateY(0)}
+.hole .m svg{width:100%;height:100%;display:block}
+.hole .front{position:absolute;left:0;right:0;bottom:0;height:20%;background:#A8C08A;z-index:2;border-radius:0 0 40% 40%}
+.hole.hit .m{animation:bonk .25s ease}
+@keyframes bonk{40%{transform:translateY(10%) scale(1.15,.85)}}
+.pop{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 0 #545032;z-index:3;pointer-events:none;animation:up .7s ease-out forwards}
+@keyframes up{to{transform:translate(-50%,-30px);opacity:0}}
+#tbar{height:10px;border-radius:6px;background:rgba(84,80,50,.12);overflow:hidden}#tbar i{display:block;height:100%;width:100%;background:var(--apricot);transition:width .2s linear}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Whack-a-Mole</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">🔨 <b id="sc">0</b></span><span class="chipx">🏆 <b id="bs">0</b></span><span class="chipx" id="hp">❤️❤️❤️</span></div>
+  <div id="tbar"><i id="ti"></i></div>
+  <div id="bw"><div id="field"></div></div>
+<div class="ov show" id="menu"><div class="card"><h2>Whack-a-Mole</h2><p>Tap the moles before they hide! ⭐ Golden moles are worth 5. <b>Never hit a 💣 bomb mole</b>, and every mole that escapes costs a heart. Lose 3 hearts — or run out of time — and it's over.</p><div class="seg" id="seg"><button>60 seconds</button><button>Endless</button></div><button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const MOLE=c=>'<svg viewBox="0 0 80 80"><ellipse cx="40" cy="58" rx="30" ry="30" fill="'+c+'"/><ellipse cx="40" cy="64" rx="18" ry="16" fill="#F4D5B5"/><circle cx="30" cy="42" r="5" fill="#2b2a1c"/><circle cx="50" cy="42" r="5" fill="#2b2a1c"/><circle cx="31.5" cy="40.5" r="1.6" fill="#fff"/><circle cx="51.5" cy="40.5" r="1.6" fill="#fff"/><ellipse cx="40" cy="52" rx="7" ry="5" fill="#F59BA0"/><path d="M36 58h8M40 58v5" stroke="#2b2a1c" stroke-width="2" stroke-linecap="round"/><path d="M18 50l-8-2M18 55l-8 1M62 50l8-2M62 55l8 1" stroke="#2b2a1c" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const GOLD='<svg viewBox="0 0 80 80"><ellipse cx="40" cy="58" rx="30" ry="30" fill="#F5B83D"/><ellipse cx="40" cy="64" rx="18" ry="16" fill="#FFF0C4"/><path d="M30 40l2-6 2 6M48 40l2-6 2 6" stroke="#2b2a1c" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="52" rx="7" ry="5" fill="#E07A48"/><path d="M33 58q7 6 14 0" stroke="#2b2a1c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M22 24l4 8 4-8 4 8 4-8 4 8 4-8 4 8 4-8v12H22z" fill="#FFD587" stroke="#B07A20" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+const BOMB='<svg viewBox="0 0 80 80"><circle cx="40" cy="54" r="26" fill="#3A3720"/><rect x="34" y="22" width="12" height="9" rx="2" fill="#545032"/><path d="M40 22q4-10 12-8" stroke="#A8683C" stroke-width="3" fill="none"/><circle cx="54" cy="13" r="4" fill="#FFCF5A"/><circle cx="31" cy="50" r="5" fill="#fff"/><circle cx="49" cy="50" r="5" fill="#fff"/><path d="M27 44l8 3M53 44l-8 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="31" cy="51" r="2.4" fill="#E0503C"/><circle cx="49" cy="51" r="2.4" fill="#E0503C"/><circle cx="28" cy="40" r="5" fill="rgba(255,255,255,.18)"/></svg>';
+let holes=[],mode=parseInt(LS.g('wm_mode','0'),10)===1?1:0,G=null,gen=0;
+function bk(){return 'wm_best'+mode}
+const fd=$('field');
+for(let i=0;i<9;i++){const b=document.createElement('button');b.className='hole';b.setAttribute('aria-label','Hole '+(i+1));b.innerHTML='<div class="m"></div><div class="front"></div>';fd.appendChild(b);holes.push({el:b,m:b.firstChild,kind:null,t:0,dur:0});b.addEventListener('pointerdown',e=>{e.preventDefault();whack(i)})}
+function size(){const s=Math.floor(Math.min(innerWidth-28,460,innerHeight-230)/3.55);const hs=Math.max(60,Math.min(130,s));fd.style.setProperty('--hs',hs+'px');fd.style.setProperty('--g',Math.round(hs*.13)+'px')}
+function hearts(){$('hp').textContent='❤️'.repeat(Math.max(0,G.hp))+'🖤'.repeat(Math.max(0,3-G.hp))}
+function newGame(){gen++;G={sc:0,hp:3,t:0,next:.6,run:true,over:false,len:mode?0:60,combo:0};holes.forEach(h=>{h.kind=null;h.el.classList.remove('up')});$('sc').textContent=0;$('bs').textContent=LS.g(bk(),'0');hearts();$('ti').style.width='100%';$('tbar').style.visibility=mode?'hidden':'visible'}
+function pop(h,txt){const p=document.createElement('div');p.className='pop';p.textContent=txt;h.el.appendChild(p);setTimeout(()=>p.remove(),700)}
+function show(){
+  const free=holes.filter(h=>!h.kind);if(!free.length)return;const h=free[(Math.random()*free.length)|0];
+  const lvl=Math.min(1,G.t/70),r=Math.random();
+  h.kind=r<.04+lvl*.02?'gold':r<.16+lvl*.12?'bomb':'mole';
+  h.m.innerHTML=h.kind==='gold'?GOLD:h.kind==='bomb'?BOMB:MOLE(['#A8683C','#8E6A4A','#B58254'][(Math.random()*3)|0]);
+  h.dur=(1.25-lvl*.6)*(h.kind==='gold'?.7:1)*(.85+Math.random()*.3);h.t=0;h.el.classList.add('up');h.el.classList.remove('hit');
+}
+function hide(h){h.kind=null;h.el.classList.remove('up')}
+function whack(i){
+  const h=holes[i];if(!G||!G.run||G.over||!h.kind||h.el.classList.contains('hit'))return;
+  h.el.classList.add('hit');
+  if(h.kind==='bomb'){AP.sfx.bad();AP.vib([80,40,120]);pop(h,'💥');G.hp--;G.combo=0;hearts();if(G.hp<=0)return end(false)}
+  else{G.combo++;const v=(h.kind==='gold'?5:1)*(G.combo>=10?2:1);G.sc+=v;pop(h,'+'+v);AP.tone(h.kind==='gold'?990:660+Math.min(G.combo,12)*20,.08,'square',.08,0,300);AP.vib(12);
+    if(G.combo===10)pop(h,'🔥 ×2');$('sc').textContent=G.sc}
+  setTimeout(()=>hide(h),160);
+}
+function step(dt){
+  G.t+=dt;
+  if(!mode){const left=Math.max(0,G.len-G.t);$('ti').style.width=(left/G.len*100)+'%';if(left<=0)return end(true)}
+  G.next-=dt;const lvl=Math.min(1,G.t/70);
+  if(G.next<=0){show();if(Math.random()<lvl*.5)show();G.next=(.85-lvl*.45)*(.7+Math.random()*.6)}
+  for(const h of holes){if(!h.kind||h.el.classList.contains('hit'))continue;h.t+=dt;
+    if(h.t>=h.dur){if(h.kind!=='bomb'){G.hp--;G.combo=0;hearts();AP.tone(220,.12,'sawtooth',.06,0,160);AP.vib(30);pop(h,'💨');if(G.hp<=0){hide(h);return end(false)}}hide(h)}}
+}
+function end(timeUp){
+  G.over=true;G.run=false;const g=gen;holes.forEach(hide);
+  const b=parseInt(LS.g(bk(),'0'),10)||0,nb=G.sc>b;if(nb){LS.s(bk(),G.sc);$('bs').textContent=G.sc}
+  setTimeout(()=>{if(g!==gen)return;AP.sfx[nb?'win':'lose']();if(nb)AP.confetti(110);
+    $('eT').textContent=nb?'🏆 New best!':(timeUp?'⏰ Time\'s up!':'Game over');$('eM').textContent='You whacked '+G.sc+' points. Best: '+Math.max(b,G.sc)+'.';$('end').classList.add('show')},600);
+}
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(G&&G.run&&!G.over)step(dt);requestAnimationFrame(loop)}
+function markSeg(){[...$('seg').children].forEach((x,i)=>x.classList.toggle('sel',i===mode))}
+[...$('seg').children].forEach((x,i)=>x.addEventListener('click',()=>{mode=i;LS.s('wm_mode',i);markSeg();$('bs').textContent=LS.g(bk(),'0')}));
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');newGame()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+document.addEventListener('visibilitychange',()=>{if(G&&!G.over)G.run=!document.hidden&&!$('menu').classList.contains('show')});
+addEventListener('resize',size);
+size();markSeg();newGame();G.run=false;requestAnimationFrame(loop);
+window.__WM={get G(){return G},holes,whack,step};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Air Hockey · Apres</title>
+<meta name="theme-color" content="#ffb27f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:26px;box-shadow:0 6px 0 #37341F,var(--shadow);touch-action:none}
+.lab{font-weight:700;font-size:12px;color:var(--mute);text-align:left;margin:2px 4px -6px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Air Hockey</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx" id="sT">🤖 <b id="s2">0</b></span><span class="chipx">First to 7</span><span class="chipx" id="sB">🙂 <b id="s1">0</b></span></div>
+  <div id="bw"><canvas id="cv"></canvas></div>
+<div class="ov show" id="menu"><div class="card"><h2>Air Hockey</h2><p>Drag your paddle to hit the puck into the other goal. First to 7 wins!</p>
+<div class="seg" id="sMode"><button>🤖 vs Robot</button><button>👥 2 Players</button></div>
+<div id="lv"><div class="lab">Robot level</div><div class="seg" id="sLvl" style="margin-top:10px"><button>Easy</button><button>Medium</button><button>Hard</button></div></div>
+<button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><button class="big alt" id="chg">Change mode</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+
+const cv=$('cv'),cx=cv.getContext('2d');let W=300,H=500,dpr=1;
+let mode=LS.g('ah_mode','bot')==='two'?'two':'bot',lvl=parseInt(LS.g('ah_lvl','1'),10);if(!(lvl>=0&&lvl<=2))lvl=1;
+let S=null,gen=0;const WIN=7,BOT=[{sp:300,err:55,aggr:.6,shot:.75},{sp:520,err:25,aggr:.8,shot:1.05},{sp:800,err:8,aggr:1,shot:1.4}];
+function fit(){const r=cv.getBoundingClientRect();const ow=W,oh=H;W=Math.max(220,r.width);H=Math.max(320,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+  if(S){const sx=W/ow,sy=H/oh;[S.p1,S.p2,S.pk].forEach(o=>{o.x*=sx;o.y*=sy;o.tx=o.x;o.ty=o.y});S.p1.r=S.p2.r=PR();S.pk.r=KR()}}
+const PR=()=>Math.min(W,H)*.085,KR=()=>Math.min(W,H)*.05,GW=()=>W*.4,M=8;
+function newGame(){gen++;S={p1:{x:W/2,y:H*.82,vx:0,vy:0,r:PR(),tx:W/2,ty:H*.82},p2:{x:W/2,y:H*.18,vx:0,vy:0,r:PR(),tx:W/2,ty:H*.18},pk:{x:W/2,y:H/2,vx:0,vy:0,r:KR()},s1:0,s2:0,run:true,over:false,pause:.8,flash:0,fc:null,trail:[],msg:null};
+  serve(Math.random()<.5?1:2);ui()}
+function serve(to){S.pk.x=W/2;S.pk.y=to===1?H*.62:H*.38;S.pk.vx=0;S.pk.vy=0;S.pause=.8;S.trail=[]}
+function ui(){$('s1').textContent=S.s1;$('s2').textContent=S.s2;$('sT').firstChild.textContent=mode==='bot'?'🤖 ':'🟢 ';$('sB').firstChild.textContent=mode==='bot'?'🙂 ':'🟠 '}
+/* input: every finger controls the paddle on its half */
+const ptr=new Map();
+function loc(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+cv.addEventListener('pointerdown',e=>{if(!S||S.over)return;e.preventDefault();const p=loc(e);const who=mode==='two'&&p.y<H/2?2:1;ptr.set(e.pointerId,who);try{cv.setPointerCapture(e.pointerId)}catch(x){}aim(who,p)});
+cv.addEventListener('pointermove',e=>{const who=ptr.get(e.pointerId);if(!who)return;aim(who,loc(e))});
+function up(e){ptr.delete(e.pointerId)}cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function aim(who,p){const pd=who===1?S.p1:S.p2;pd.tx=p.x;pd.ty=who===1?p.y-(mode==='two'?0:PR()*.6):p.y}
+function clampPaddle(pd,who){const r=pd.r;pd.tx=Math.max(r+M,Math.min(W-r-M,pd.tx));if(who===1)pd.ty=Math.max(H/2+r,Math.min(H-r-M,pd.ty));else pd.ty=Math.max(r+M,Math.min(H/2-r,pd.ty))}
+function robot(dt){
+  const b=BOT[lvl],pd=S.p2,pk=S.pk,home={x:W/2,y:H*.12};
+  let tx,ty;
+  if(pk.y<H/2&&!(pk.y<pd.y-4&&Math.abs(pk.x-pd.x)<pd.r)){ // attack: line up behind the puck, then drive through it towards the human goal
+    const gx=W/2+(Math.random()-.5)*b.err*2,gy=H,ux=gx-pk.x,uy=gy-pk.y,ul=Math.hypot(ux,uy)||1;
+    const bx=pk.x-ux/ul*(pd.r+pk.r)*.9,by=pk.y-uy/ul*(pd.r+pk.r)*.9;
+    const behind=pd.y<pk.y-pk.r*.5;
+    if(behind&&Math.hypot(pd.x-bx,pd.y-by)<pd.r*.9){tx=pk.x+ux/ul*pd.r*b.aggr*2;ty=pk.y+uy/ul*pd.r*b.aggr*2}else{tx=bx;ty=by}
+  }else if(pk.y<H/2){tx=pk.x+(pk.x<W/2?pd.r*2:-pd.r*2);ty=pk.y-pd.r*2} // puck behind robot: go around it
+  else{ // defend: stay between puck and goal
+    const gl=(W-GW())/2;tx=Math.max(gl,Math.min(gl+GW(),pk.x));ty=H*.11}
+  const dx=tx-pd.x,dy=ty-pd.y,d=Math.hypot(dx,dy),v=b.sp*dt;
+  if(d>v){pd.tx=pd.x+dx/d*v;pd.ty=pd.y+dy/d*v}else{pd.tx=tx;pd.ty=ty}
+}
+function collide(pd,bot){
+  const pk=S.pk,dx=pk.x-pd.x,dy=pk.y-pd.y,d=Math.hypot(dx,dy),min=pd.r+pk.r;
+  if(d<min&&d>0){
+    const nx=dx/d,ny=dy/d;pk.x=pd.x+nx*min;pk.y=pd.y+ny*min;
+    const rvx=pk.vx-pd.vx,rvy=pk.vy-pd.vy,vn=rvx*nx+rvy*ny;
+    if(vn<0){pk.vx-=1.9*vn*nx;pk.vy-=1.9*vn*ny;
+      if(bot&&pk.vy>0){const want=H*BOT[lvl].shot,sp0=Math.hypot(pk.vx,pk.vy);if(sp0<want){pk.vx*=want/sp0;pk.vy*=want/sp0}}const sp=Math.hypot(pk.vx,pk.vy),mx=H*2.4;if(sp>mx){pk.vx*=mx/sp;pk.vy*=mx/sp}
+      AP.tone(300+Math.min(400,Math.abs(vn)*.25),.05,'triangle',.1);AP.vib(8)}
+  }
+}
+function step(dt){
+  S.flash=Math.max(0,S.flash-dt);
+  if(mode==='bot')robot(dt);
+  [[S.p1,1],[S.p2,2]].forEach(([pd,who])=>{clampPaddle(pd,who);const nx=pd.x+(pd.tx-pd.x)*Math.min(1,dt*30),ny=pd.y+(pd.ty-pd.y)*Math.min(1,dt*30);pd.vx=(nx-pd.x)/dt;pd.vy=(ny-pd.y)/dt;pd.x=nx;pd.y=ny});
+  if(S.pause>0){S.pause-=dt;return}
+  const pk=S.pk,sub=4,h=dt/sub;
+  for(let k=0;k<sub;k++){
+    pk.x+=pk.vx*h;pk.y+=pk.vy*h;
+    const r=pk.r,gl=(W-GW())/2,gr=gl+GW();
+    if(pk.x<r+M){pk.x=r+M;pk.vx=Math.abs(pk.vx)*.92;wall()}
+    if(pk.x>W-r-M){pk.x=W-r-M;pk.vx=-Math.abs(pk.vx)*.92;wall()}
+    const inGoal=pk.x>gl+r*.3&&pk.x<gr-r*.3;
+    if(pk.y<r+M){if(inGoal){if(pk.y<-r)return goal(1)}else{pk.y=r+M;pk.vy=Math.abs(pk.vy)*.92;wall()}}
+    if(pk.y>H-r-M){if(inGoal){if(pk.y>H+r)return goal(2)}else{pk.y=H-r-M;pk.vy=-Math.abs(pk.vy)*.92;wall()}}
+    collide(S.p1,false);collide(S.p2,mode==='bot');
+  }
+  const f=Math.pow(.7,dt);pk.vx*=f;pk.vy*=f;
+  // stuck puck nudge
+  if(Math.hypot(pk.vx,pk.vy)<4){S.idle=(S.idle||0)+dt;if(S.idle>4){S.idle=0;serve(pk.y>H/2?2:1)}}else S.idle=0;
+  S.trail.push({x:pk.x,y:pk.y});if(S.trail.length>10)S.trail.shift();
+}
+function wall(){AP.tone(220,.03,'square',.04)}
+function goal(by){
+  if(by===1)S.s1++;else S.s2++;ui();S.flash=.6;S.fc=by;AP.vib([40,30,60]);
+  const humanWon=mode==='two'||by===1;if(humanWon)AP.sfx.good();else AP.sfx.bad();
+  S.msg={t:(mode==='bot'?(by===1?'GOAL!':'Robot scores'):(by===1?'Orange scores!':'Green scores!')),l:1.1};
+  if(S.s1>=WIN||S.s2>=WIN)return finish();
+  serve(by===1?2:1);
+}
+function finish(){
+  S.over=true;S.run=false;const g=gen,w=S.s1>=WIN?1:2;
+  setTimeout(()=>{if(g!==gen)return;
+    if(mode==='bot'){if(w===1){AP.sfx.win();AP.confetti(130);$('eT').textContent='🎉 You win!'}else{AP.sfx.lose();$('eT').textContent='🤖 Robot wins'}}
+    else{AP.sfx.win();AP.confetti(130);$('eT').textContent=w===1?'🟠 Orange wins!':'🟢 Green wins!'}
+    $('eM').textContent='Final score '+S.s1+' – '+S.s2+'.';$('end').classList.add('show')},700);
+}
+function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)}
+function paddle(pd,c1,c2){
+  cx.fillStyle='rgba(55,52,31,.25)';cx.beginPath();cx.arc(pd.x+2,pd.y+4,pd.r,0,7);cx.fill();
+  cx.fillStyle=c2;cx.beginPath();cx.arc(pd.x,pd.y,pd.r,0,7);cx.fill();
+  cx.fillStyle=c1;cx.beginPath();cx.arc(pd.x,pd.y,pd.r*.78,0,7);cx.fill();
+  cx.fillStyle=c2;cx.beginPath();cx.arc(pd.x,pd.y,pd.r*.38,0,7);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.45)';cx.beginPath();cx.arc(pd.x-pd.r*.12,pd.y-pd.r*.16,pd.r*.18,0,7);cx.fill();
+}
+function draw(){
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  cx.fillStyle='#F2EDD0';cx.fillRect(0,0,W,H);
+  // rink lines
+  cx.strokeStyle='rgba(84,80,50,.18)';cx.lineWidth=3;cx.beginPath();cx.moveTo(M,H/2);cx.lineTo(W-M,H/2);cx.stroke();
+  cx.beginPath();cx.arc(W/2,H/2,Math.min(W,H)*.14,0,7);cx.stroke();
+  cx.beginPath();cx.arc(W/2,M,GW()*.62,0,Math.PI);cx.stroke();cx.beginPath();cx.arc(W/2,H-M,GW()*.62,Math.PI,0);cx.stroke();
+  // walls + goals
+  cx.strokeStyle='#545032';cx.lineWidth=M*2;cx.strokeRect(0,0,W,H);
+  const gl=(W-GW())/2;cx.fillStyle='#8DB36B';cx.fillRect(gl,0,GW(),M+2);cx.fillStyle='#F2874F';cx.fillRect(gl,H-M-2,GW(),M+2);
+  if(S.flash>0){cx.fillStyle=(S.fc===1?'rgba(242,135,79,':'rgba(141,179,107,')+S.flash*.35+')';cx.fillRect(0,0,W,H)}
+  // puck trail
+  S.trail.forEach((t,i)=>{cx.fillStyle='rgba(84,80,50,'+(i/S.trail.length*.12)+')';cx.beginPath();cx.arc(t.x,t.y,S.pk.r*(i/S.trail.length),0,7);cx.fill()});
+  const pk=S.pk;cx.fillStyle='rgba(55,52,31,.25)';cx.beginPath();cx.arc(pk.x+2,pk.y+3,pk.r,0,7);cx.fill();
+  cx.fillStyle='#3A3720';cx.beginPath();cx.arc(pk.x,pk.y,pk.r,0,7);cx.fill();cx.strokeStyle='#FFCF5A';cx.lineWidth=2.5;cx.beginPath();cx.arc(pk.x,pk.y,pk.r*.6,0,7);cx.stroke();
+  paddle(S.p2,'#A8C08A','#6F8B55');paddle(S.p1,'#F79A6B','#E07A48');
+  if(S.msg&&S.msg.l>0){cx.save();cx.globalAlpha=Math.min(1,S.msg.l*2);cx.font='800 30px Poppins,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=6;cx.strokeStyle='#fff';cx.strokeText(S.msg.t,W/2,H/2);cx.fillStyle='#545032';cx.fillText(S.msg.t,W/2,H/2);cx.restore()}
+  if(mode==='two'&&S.s1+S.s2===0&&S.pause>0){cx.save();cx.font='600 13px Poppins,sans-serif';cx.textAlign='center';cx.fillStyle='rgba(84,80,50,.6)';cx.fillText('Orange plays at the bottom',W/2,H*.7);cx.translate(W/2,H*.3);cx.rotate(Math.PI);cx.fillText('Green plays at the top',0,0);cx.restore()}
+}
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(S){if(S.run&&!S.over&&dt>0)step(dt);if(S.msg)S.msg.l-=dt;draw()}requestAnimationFrame(loop)}
+function segs(){[...$('sMode').children].forEach((x,i)=>x.classList.toggle('sel',i===(mode==='bot'?0:1)));[...$('sLvl').children].forEach((x,i)=>x.classList.toggle('sel',i===lvl));$('lv').style.display=mode==='bot'?'':'none'}
+[...$('sMode').children].forEach((x,i)=>x.addEventListener('click',()=>{mode=i?'two':'bot';LS.s('ah_mode',mode);segs()}));
+[...$('sLvl').children].forEach((x,i)=>x.addEventListener('click',()=>{lvl=i;LS.s('ah_lvl',i);segs()}));
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');fit();newGame()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('chg').addEventListener('click',()=>{$('end').classList.remove('show');$('menu').classList.add('show')});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+document.addEventListener('visibilitychange',()=>{if(S&&!S.over)S.run=!document.hidden&&!$('menu').classList.contains('show')});
+addEventListener('resize',fit);
+segs();fit();newGame();S.run=false;requestAnimationFrame(loop);
+window.__AH={get S(){return S},step,set mode(v){mode=v}};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
