@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apres – Games by ApriCode</title>
+<meta name="description" content="Apres by ApriCode: free games to play in your browser or install as an app. Works offline.">
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="apres-icon-192.png">
+<link rel="apple-touch-icon" href="apres-apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apres">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+main{max-width:640px;margin:0 auto}
+/* header */
+.hdr{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(254,249,214,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hdr img{height:40px;width:auto;display:block}
+.hdr .ib{width:40px;height:40px;font-size:18px;border-radius:13px}
+.fake{display:flex;align-items:center;gap:8px;margin:4px 16px 0;height:44px;padding:0 14px;border-radius:14px;background:#fff;border:1.5px solid var(--khaki);color:#A8A68E;font:inherit;font-size:15px;font-weight:500;width:calc(100% - 32px);cursor:pointer;text-align:left}
+.fake svg,.srch svg{width:18px;height:18px;flex:none;color:var(--olivegrey)}
+/* sections */
+.sec{margin-top:22px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin-bottom:10px}
+.sh h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--olive)}
+.sh button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:var(--apricot-d);cursor:pointer;padding:4px 0}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 16px 8px;scrollbar-width:none;scroll-padding:0 16px}
+.row::-webkit-scrollbar{display:none}
+/* featured carousel */
+.feat{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 16px 4px;scrollbar-width:none;scroll-padding:0 16px}
+.feat::-webkit-scrollbar{display:none}
+.fc{flex:0 0 86%;max-width:440px;scroll-snap-align:start;position:relative;border-radius:26px;overflow:hidden;text-decoration:none;color:#fff;min-height:276px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;box-shadow:0 10px 24px rgba(60,56,30,.18)}
+.fc .fa{position:absolute;right:16px;top:16px;width:118px;height:118px;border-radius:28px;display:grid;place-items:center;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.fc .fa svg{width:84%;height:84%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}
+.fc .fb{position:absolute;right:-50px;top:-40px;width:230px;height:230px;border-radius:50%;opacity:.16;background:#fff}
+.fc small{position:relative;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.fc b{position:relative;display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:4px 0 4px;max-width:60%}
+.fc p{position:relative;margin:0 0 12px;font-size:13px;font-weight:500;line-height:1.4;opacity:.92;max-width:100%}
+.fc .pl{position:relative;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:9px 20px;border-radius:999px;background:#fff}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.dots i{width:7px;height:7px;border-radius:99px;background:var(--khaki);transition:width .25s,background .25s}
+.dots i.on{width:20px;background:var(--apricot-d)}
+/* game tiles (app-icon style) */
+.tile{position:relative;flex:0 0 96px;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--olive);-webkit-tap-highlight-color:transparent}
+.tile .ic{width:96px;height:96px;border-radius:24px;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(84,80,50,.08),0 4px 10px rgba(84,80,50,.12);transition:transform .12s}
+.tile:active .ic{transform:scale(.94)}
+.tile .ic svg{width:80%;height:80%}
+.tile b{font-size:13px;font-weight:700;line-height:1.25;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{font-size:11.5px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 10px;padding:4px 16px 8px;justify-items:center}
+.grid .tile{width:100%;max-width:112px}
+.grid .tile .ic{width:100%;height:auto;aspect-ratio:1}
+.fav{position:absolute;top:-6px;right:-6px;width:30px;height:30px;border-radius:50%;border:2px solid var(--cream);background:#fff;display:grid;place-items:center;cursor:pointer;color:#C9C6A4;padding:0;box-shadow:0 2px 5px rgba(84,80,50,.2)}
+.fav svg{width:15px;height:15px}
+.fav.on{color:var(--apricot-d)}
+.fav.on svg path{fill:currentColor}
+/* games tab */
+.tools{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:5;padding:6px 16px 8px;background:rgba(254,249,214,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.srch{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--khaki);border-radius:14px;padding:0 12px;height:44px}
+.srch:focus-within{border-color:var(--apricot)}
+.srch input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15px;font-weight:500;color:var(--ink);-webkit-user-select:auto;user-select:auto}
+.srch input::placeholder{color:#A8A68E}
+.srch input::-webkit-search-cancel-button{display:none}
+#qx{flex:none;width:26px;height:26px;border-radius:50%;border:0;background:var(--cream2);color:var(--mute);font-size:12px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
+.hint{padding:0 16px 6px;font-size:12.5px;font-weight:600;color:var(--apricot-d)}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--khaki);background:#fff;color:var(--mute);cursor:pointer}
+.chips button.sel{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.cnt{padding:6px 16px 4px;font-size:13px;font-weight:600;color:var(--mute)}
+.empty{text-align:center;padding:50px 30px;color:var(--mute);font-weight:600;line-height:1.5}
+.empty b{display:block;font-size:17px;color:var(--olive);margin-bottom:4px}
+.empty svg{width:46px;height:46px;color:var(--khaki);margin-bottom:8px}
+/* install + footer */
+#inst{display:none;margin:26px 16px 0;width:calc(100% - 32px);text-align:left;border:0;cursor:pointer;font:inherit;padding:14px;border-radius:22px;background:var(--olive);color:var(--cream)}
+#inst span.w{display:flex;align-items:center;gap:12px}
+#inst img{width:52px;height:52px;border-radius:14px;flex:none}
+#inst b{display:block;font-size:15.5px}
+#inst small{display:block;font-size:12.5px;opacity:.8;font-weight:500}
+#inst em{margin-left:auto;font-style:normal;font-weight:800;font-size:13.5px;background:var(--apricot);color:#fff;padding:8px 16px;border-radius:999px;flex:none}
+#insthint{display:none;margin:26px 16px 0;padding:12px 16px;border-radius:18px;background:#fff;border:1.5px solid var(--khaki);font-weight:500;font-size:13.5px;text-align:center;color:var(--mute)}
+footer{margin:28px 0 8px;text-align:center;font-size:12px;font-weight:600;color:#A8A68E}
+.hstat{display:flex;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;border-radius:999px;border:1.5px solid var(--khaki);background:#fff;font:inherit;font-size:13.5px;font-weight:800;color:var(--olive);cursor:pointer;box-shadow:0 2px 0 var(--khaki)}
+.ava{position:relative;width:40px;height:40px;border-radius:50%;border:2.5px solid var(--apricot);background:#fff;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.ava i{position:absolute;right:-5px;bottom:-4px;min-width:19px;height:19px;padding:0 4px;border-radius:99px;background:var(--olive);color:var(--cream);font-style:normal;font-size:10.5px;font-weight:800;display:grid;place-items:center;border:2px solid var(--cream)}
+@media (max-width:360px){.hdr img{height:32px}.pill{padding:0 8px;font-size:12.5px}}
+/* today card */
+.today{margin:0 16px;padding:14px;border-radius:24px;background:#fff;border:1.5px solid var(--khaki);box-shadow:0 4px 0 var(--khaki)}
+.dr{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--apricot);color:#fff;margin-bottom:12px;cursor:pointer;border:0;width:100%;font:inherit;text-align:left}
+.dr.done{background:var(--cream2);color:var(--olive);cursor:default}
+.dr .gift{font-size:30px;line-height:1}
+.dr b{display:block;font-size:15px}.dr small{display:block;font-size:12.5px;font-weight:600;opacity:.85}
+.dr em{margin-left:auto;font-style:normal;font-weight:800;font-size:13px;background:#fff;color:var(--apricot-d);padding:7px 14px;border-radius:999px;flex:none}
+.chh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 8px}
+.chh b{font-size:15px;color:var(--olive)}.chh small{font-size:12px;font-weight:600;color:var(--mute)}
+.ch{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--cream2)}
+.ch .ci{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;overflow:hidden}
+.ch .ci svg{width:84%;height:84%}
+.ch .cm{flex:1;min-width:0}
+.ch .cm b{display:block;font-size:13.5px;font-weight:700;color:var(--olive);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:7px;border-radius:9px;background:var(--cream2);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--sage);border-radius:9px}
+.ch .cr{flex:none;font-size:12.5px;font-weight:800;color:var(--olive);text-align:right;min-width:62px}
+.ch button{font:inherit;font-weight:800;font-size:12.5px;border:0;border-radius:999px;padding:7px 12px;background:var(--apricot);color:#fff;cursor:pointer;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.ch.ok{opacity:.6}
+/* shop + profile */
+.bal{display:flex;align-items:center;justify-content:space-between;margin:14px 16px 4px;padding:14px 16px;border-radius:22px;background:var(--olive);color:var(--cream)}
+.bal b{font-size:26px}.bal small{display:block;font-size:12.5px;opacity:.8;font-weight:600}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:0 16px}
+.si{border-radius:20px;background:#fff;border:1.5px solid var(--khaki);padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.si.on{border-color:var(--apricot);box-shadow:0 0 0 3px var(--apricot) inset}
+.sw{display:flex;width:100%;height:46px;border-radius:12px;overflow:hidden}.sw i{flex:1}
+.si .em{font-size:40px;line-height:1.1}
+.si b{font-size:14px;color:var(--olive)}
+.si button{width:100%;font:inherit;font-weight:800;font-size:13px;border:0;border-radius:12px;padding:8px;cursor:pointer;background:var(--apricot);color:#fff}
+.si button.own{background:var(--cream2);color:var(--olive)}
+.si button.use{background:var(--olive);color:var(--cream)}
+.si button.poor{background:var(--cream2);color:#A8A68E}
+.prof{margin:14px 16px 0;padding:18px;border-radius:24px;background:#fff;border:1.5px solid var(--khaki);text-align:center}
+.prof .big{font-size:58px;line-height:1;width:92px;height:92px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--cream2);border:3px solid var(--apricot);box-shadow:none;padding:0}
+.prof h3{margin:10px 0 2px;font-size:20px;color:var(--olive)}
+.prof .xp{height:12px;border-radius:9px;background:var(--cream2);overflow:hidden;margin:10px 0 4px}.prof .xp i{display:block;height:100%;background:var(--apricot);border-radius:9px}
+.prof small{font-size:12.5px;font-weight:600;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stats div{background:var(--cream);border-radius:14px;padding:10px 4px}.stats b{display:block;font-size:19px;color:var(--olive)}.stats span{font-size:11px;font-weight:600;color:var(--mute)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;padding:0 16px}
+.bd{border-radius:18px;background:#fff;border:1.5px solid var(--khaki);padding:10px 6px;text-align:center}
+.bd i{display:block;font-style:normal;font-size:30px;line-height:1.2}
+.bd b{display:block;font-size:12px;color:var(--olive);margin-top:2px}.bd small{display:block;font-size:10.5px;color:var(--mute);font-weight:500;line-height:1.3;margin-top:2px}
+.bd.lock{opacity:.45;filter:grayscale(1)}
+.set{margin:10px 16px 0;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:18px;background:#fff;border:1.5px solid var(--khaki);font-weight:700;color:var(--olive)}
+.tg{width:52px;height:30px;border-radius:99px;border:0;background:var(--khaki);position:relative;cursor:pointer}
+.tg::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:var(--sage-d,#6F8B55)}.tg.on::after{left:25px}
+/* daily reward popup */
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.days div{border-radius:14px;background:var(--cream2);padding:8px 2px;font-size:11px;font-weight:700;color:var(--mute)}
+.days div b{display:block;font-size:15px;color:var(--olive)}
+.days div.past{opacity:.5}.days div.now{background:var(--apricot);color:#fff;transform:scale(1.06)}.days div.now b{color:#fff}
+.days div.d7{grid-column:span 2;background:var(--butter)}
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:rgba(255,253,242,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--khaki);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;font:inherit;font-size:11px;font-weight:700;color:#A8A68E;cursor:pointer;padding:4px 0}
+.tabs svg{width:24px;height:24px}
+.tabs button.on{color:var(--apricot-d)}
+.view{display:none}.view.on{display:block;animation:vin .25s ease}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}}
+@media (min-width:700px){.fc{flex-basis:420px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hdr">
+    <img id="logo" src="logo.png" alt="Apres by ApriCode">
+    <div class="hstat">
+      <button class="pill" id="hStreak" aria-label="Daily streak">🔥 <b id="hS">0</b></button>
+      <button class="pill" id="hCoins" aria-label="Coins">🪙 <b id="hC">0</b></button>
+      <button class="ava" id="hAva" aria-label="Your profile"><span id="hAvE">🙂</span><i id="hLv">1</i></button>
+    </div>
+  </header>
+
+  <section class="view on" id="v-home" aria-label="Home">
+    <button class="fake" id="fakeS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search games</button>
+    <div class="feat" id="feat"></div>
+    <div class="dots" id="dots"></div>
+    <div class="sec"><div class="sh"><h2>Today</h2></div>
+      <div class="today">
+        <button class="dr" id="drBtn"><span class="gift">🎁</span><span><b id="drT">Daily reward</b><small id="drS"></small></span><em id="drE">Claim</em></button>
+        <div class="chh"><b>Daily challenges</b><small id="chT"></small></div>
+        <div id="chs"></div>
+      </div>
+    </div>
+    <div class="sec" id="favSec" hidden><div class="sh"><h2>Your favourites</h2></div><div class="row" id="favRow"></div></div>
+    <div class="sec" id="recentSec" hidden><div class="sh"><h2>Continue playing</h2></div><div class="row" id="recent"></div></div>
+    <div id="rows"></div>
+    <button id="inst"><span class="w"><img src="apres-icon-192.png" alt=""><span><b>Get the Apres app</b><small>Full screen, plays offline</small></span><em>Install</em></span></button>
+    <p id="insthint">On iPhone: tap Share, then Add to Home Screen.</p>
+    <footer>Apres by ApriCode · © 2026</footer>
+  </section>
+
+  <section class="view" id="v-games" aria-label="All games">
+    <div class="tools">
+      <label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" enterkeyhint="go"><button id="qx" type="button" aria-label="Clear search" hidden>✕</button></label>
+      <div class="chips" id="chips"><button class="sel" data-f="all">All</button><button data-f="fav">♥ Favourites</button><button data-f="arcade">Arcade</button><button data-f="puzzle">Puzzle</button><button data-f="board">Board</button><button data-f="two">2 players</button></div>
+    </div>
+    <div class="cnt" id="cnt"></div><div class="hint" id="qhint" hidden></div>
+    <div class="grid" id="all"></div>
+    <div class="empty" id="none" hidden><b>No games found</b>Try a different word.</div>
+  </section>
+
+  <section class="view" id="v-shop" aria-label="Shop">
+    <div class="bal"><div><small>Your coins</small><b>🪙 <span id="sC">0</span></b></div><div style="text-align:right"><small>Earn coins by playing,<br>daily rewards and challenges</small></div></div>
+    <div class="sec"><div class="sh"><h2>Themes</h2></div><div class="shop" id="shopT"></div></div>
+    <div class="sec"><div class="sh"><h2>Avatars</h2></div><div class="shop" id="shopA"></div></div>
+    <footer>Coins are for fun only and can't be bought with real money.</footer>
+  </section>
+
+  <section class="view" id="v-prof" aria-label="Profile">
+    <div class="prof"><div class="big" id="pAv">🙂</div><h3 id="pLv">Level 1</h3><div class="xp"><i id="pXp"></i></div><small id="pXpT"></small>
+      <div class="stats"><div><b id="st1">0</b><span>Games played</span></div><div><b id="st2">0</b><span>Wins</span></div><div><b id="st3">0</b><span>Best streak</span></div><div><b id="st4">0</b><span>Games tried</span></div><div><b id="st5">0</b><span>Coins earned</span></div><div><b id="st6">0</b><span>Challenges</span></div></div>
+    </div>
+    <div class="sec"><div class="sh"><h2>Badges</h2><small id="bdC" style="font-weight:700;color:var(--mute)"></small></div><div class="badges" id="bds"></div></div>
+    <div class="set"><span>Sound</span><button class="tg" id="sndT" aria-label="Sound"></button></div>
+    <footer>Apres by ApriCode · Progress is saved on this device</footer>
+  </section>
+</main>
+
+<div class="ov" id="drOv"><div class="card"><h2>Daily reward</h2><p id="drOvS">Come back every day. Day 7 gives a big bonus!</p><div class="days" id="days"></div><button class="big" id="drClaim">Claim</button><button class="lnk" id="drLater" style="border:0;background:none;font:inherit;cursor:pointer">Later</button></div></div>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-t="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Games</button>
+  <button data-t="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Shop</button>
+  <button data-t="prof"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>Profile</button>
+</nav>
+
+<script src="fx.js"></script>
+<script>
+(function(){
+var GAMES=[{"h": "mosquito.html", "n": "Sleepy Night", "t": "Arcade", "s": "Swat mosquitoes, let Leo sleep", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><rect x=\"6\" y=\"6\" width=\"84\" height=\"84\" rx=\"20\" fill=\"#2B2F4A\"/><circle cx=\"70\" cy=\"24\" r=\"9\" fill=\"#FFF3C4\"/><circle cx=\"66\" cy=\"21\" r=\"8\" fill=\"#2B2F4A\"/><rect x=\"14\" y=\"58\" width=\"68\" height=\"24\" rx=\"8\" fill=\"#8DB36B\"/><ellipse cx=\"26\" cy=\"56\" rx=\"12\" ry=\"7\" fill=\"#FFFDF2\"/><circle cx=\"27\" cy=\"52\" r=\"8\" fill=\"#F4C9A0\"/><path d=\"M19 49a8 8 0 0 1 16 0\" fill=\"#5A3A20\"/><path d=\"M23 54q2 2 4 0M29 54q2 2 4 0\" stroke=\"#3A3720\" stroke-width=\"1.500\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(58 44)\"><ellipse cx=\"-3\" cy=\"-6\" rx=\"6\" ry=\"3\" fill=\"rgba(255,255,255,.7)\" transform=\"rotate(-30)\"/><ellipse cx=\"3\" cy=\"-6\" rx=\"6\" ry=\"3\" fill=\"rgba(255,255,255,.7)\" transform=\"rotate(30)\"/><ellipse cx=\"-4\" cy=\"0\" rx=\"7\" ry=\"3.500\" fill=\"#8A8470\"/><circle cx=\"4\" cy=\"-1\" r=\"3.500\" fill=\"#5E5A46\"/><path d=\"M7 0l7 3\" stroke=\"#C9C6A4\" stroke-width=\"1.500\"/><circle cx=\"5\" cy=\"-2\" r=\"1.200\" fill=\"#FF8A5C\"/></g><text x=\"40\" y=\"44\" font-size=\"10\" font-weight=\"800\" fill=\"#fff\" font-family=\"Poppins,sans-serif\">z</text></svg>", "bg": "#FFE3CF", "kw": "sleepy night mosquito mosquitoes bugs swat boy sleep arcade action"}, {"h": "minigolf.html", "n": "Mini Golf", "t": "Sports", "s": "Nine holes, beat par", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><rect x=\"8\" y=\"8\" width=\"80\" height=\"80\" rx=\"20\" fill=\"#8DB36B\"/><rect x=\"8\" y=\"24\" width=\"80\" height=\"10\" fill=\"rgba(255,255,255,.1)\"/><rect x=\"8\" y=\"48\" width=\"80\" height=\"10\" fill=\"rgba(255,255,255,.1)\"/><rect x=\"8\" y=\"72\" width=\"80\" height=\"10\" fill=\"rgba(255,255,255,.1)\"/><ellipse cx=\"62\" cy=\"34\" rx=\"7\" ry=\"5\" fill=\"#2b2a1c\"/><path d=\"M62 34V12\" stroke=\"#F3E9DF\" stroke-width=\"2.500\"/><path d=\"M62 12l14 5-14 5z\" fill=\"#E0503C\"/><path d=\"M30 74 Q 44 50 58 38\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"3 4\" fill=\"none\"/><circle cx=\"28\" cy=\"76\" r=\"6\" fill=\"#fff\"/><rect x=\"40\" y=\"58\" width=\"22\" height=\"6\" rx=\"3\" fill=\"#7A5A3A\" transform=\"rotate(-20 51 61)\"/></svg>", "bg": "#FFF0C4", "kw": "mini golf putt putt minigolf sports course arcade action"}, {"h": "sumo.html", "n": "Sumo Push", "t": "Robot \u00b7 2P", "s": "Push them out of the ring", "c": "board", "two": true, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"42\" fill=\"#C9A877\"/><circle cx=\"48\" cy=\"48\" r=\"36\" fill=\"#F2E6C9\"/><circle cx=\"48\" cy=\"48\" r=\"36\" fill=\"none\" stroke=\"#8A6A3A\" stroke-width=\"4\" stroke-dasharray=\"7 4\"/><g transform=\"translate(36 56)\"><circle r=\"14\" fill=\"#F4C9A0\"/><circle r=\"11\" fill=\"#F2874F\"/><circle r=\"8\" fill=\"#F4C9A0\"/><circle cx=\"6\" cy=\"-6\" r=\"6\" fill=\"#F4C9A0\"/><circle cx=\"3\" cy=\"-3\" r=\"3\" fill=\"#2b2a1c\"/></g><g transform=\"translate(60 38)\"><circle r=\"14\" fill=\"#F4C9A0\"/><circle r=\"11\" fill=\"#6F8B55\"/><circle r=\"8\" fill=\"#F4C9A0\"/><circle cx=\"-6\" cy=\"6\" r=\"6\" fill=\"#F4C9A0\"/><circle cx=\"-3\" cy=\"3\" r=\"3\" fill=\"#2b2a1c\"/></g><path d=\"M44 30l4-6M50 34l7-3\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>", "bg": "#FFE1D6", "kw": "sumo push wrestling ring robot two player board strategy versus 2 players two players 2p multiplayer friend versus"}, {"h": "duel.html", "n": "Reaction Duel", "t": "2 players", "s": "Wait for green, tap first", "c": "board", "two": true, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><rect x=\"10\" y=\"8\" width=\"76\" height=\"38\" rx=\"14\" fill=\"#B8552A\"/><rect x=\"10\" y=\"50\" width=\"76\" height=\"38\" rx=\"14\" fill=\"#6F8B55\"/><text x=\"48\" y=\"34\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"800\" fill=\"#fff\" font-family=\"Poppins,sans-serif\" transform=\"rotate(180 48 28)\">WAIT</text><text x=\"48\" y=\"76\" text-anchor=\"middle\" font-size=\"18\" font-weight=\"800\" fill=\"#fff\" font-family=\"Poppins,sans-serif\">TAP!</text><path d=\"M70 60l-6 12h6l-4 10 12-15h-6l4-7z\" fill=\"#FFD587\"/></svg>", "bg": "#E4EDD6", "kw": "reaction duel reflex speed fast tap two player board strategy versus 2 players two players 2p multiplayer friend versus"}, {"h": "fishing.html", "n": "Deep Catch", "t": "Arcade", "s": "Fish deep for big points", "c": "arcade", "two": false, "svg": "<svg width=\"104\" height=\"96\" viewBox=\"0 0 104 96\"><rect x=\"0\" y=\"34\" width=\"104\" height=\"62\" rx=\"0\" fill=\"#4E8A8C\"/><path d=\"M0 34q13-6 26 0t26 0 26 0 26 0v6H0z\" fill=\"#8EC5BE\"/><path d=\"M30 30h44l-7 10H37z\" fill=\"#E07A48\"/><rect x=\"47\" y=\"12\" width=\"9\" height=\"16\" rx=\"4\" fill=\"#545032\"/><circle cx=\"51.500\" cy=\"9\" r=\"5\" fill=\"#FFD3A8\"/><path d=\"M54 20L80 2\" stroke=\"#7A5A3A\" stroke-width=\"2.500\" stroke-linecap=\"round\"/><path d=\"M80 2Q82 40 70 70\" stroke=\"#fff\" stroke-width=\"1.300\" fill=\"none\"/><path d=\"M70 66v6a3 3 0 0 1-6 0\" stroke=\"#DAD7B5\" stroke-width=\"2\" fill=\"none\"/><g transform=\"translate(34 72)\"><path d=\"M-12 0l-8-6v12z\" fill=\"#FFCF5A\"/><ellipse rx=\"12\" ry=\"7\" fill=\"#FFCF5A\"/><circle cx=\"6\" cy=\"-2\" r=\"2\" fill=\"#2b2a1c\"/></g><g transform=\"translate(84 84) scale(-.8 .8)\"><path d=\"M-12 0l-8-6v12z\" fill=\"#8DB36B\"/><ellipse rx=\"12\" ry=\"7\" fill=\"#8DB36B\"/><circle cx=\"6\" cy=\"-2\" r=\"2\" fill=\"#2b2a1c\"/></g></svg>", "bg": "#EEEBD3", "kw": "deep catch fishing fish boat sea ocean hook sharks arcade action"}, {"h": "jamfactory.html", "n": "Jam Factory", "t": "Arcade", "s": "Sort fruit into jam jars", "c": "arcade", "two": false, "svg": "<svg width=\"100\" height=\"96\" viewBox=\"0 0 100 96\"><rect x=\"0\" y=\"30\" width=\"100\" height=\"10\" rx=\"5\" fill=\"#545032\"/><circle cx=\"18\" cy=\"22\" r=\"9\" fill=\"#F79A6B\"/><path d=\"M38 14q-1 16 8 18q9-2 8-18q-8-5-16 0z\" fill=\"#E8574A\"/><circle cx=\"72\" cy=\"22\" r=\"9\" fill=\"#8E5A8A\"/><rect x=\"14\" y=\"50\" width=\"30\" height=\"40\" rx=\"8\" fill=\"#fff\" stroke=\"#868570\" stroke-width=\"2.500\"/><rect x=\"17\" y=\"64\" width=\"24\" height=\"23\" rx=\"6\" fill=\"#F79A6B\"/><rect x=\"11\" y=\"44\" width=\"36\" height=\"7\" rx=\"3\" fill=\"#E07A48\"/><rect x=\"56\" y=\"50\" width=\"30\" height=\"40\" rx=\"8\" fill=\"#fff\" stroke=\"#868570\" stroke-width=\"2.500\"/><rect x=\"59\" y=\"72\" width=\"24\" height=\"15\" rx=\"6\" fill=\"#E8574A\"/><rect x=\"53\" y=\"40\" width=\"36\" height=\"7\" rx=\"3\" fill=\"#B5B49A\"/></svg>", "bg": "#FFE3CF", "kw": "jam factory fruit sort jars conveyor apricot arcade action"}, {"h": "beegarden.html", "n": "Bee Garden", "t": "Arcade", "s": "Collect nectar, make honey", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><g fill=\"#F79A6B\"><ellipse cx=\"26\" cy=\"62\" rx=\"9\" ry=\"6\"/><ellipse cx=\"38\" cy=\"62\" rx=\"9\" ry=\"6\"/><ellipse cx=\"32\" cy=\"54\" rx=\"6\" ry=\"9\"/><ellipse cx=\"32\" cy=\"70\" rx=\"6\" ry=\"9\"/></g><circle cx=\"32\" cy=\"62\" r=\"5\" fill=\"#F5B83D\"/><path d=\"M32 74v18\" stroke=\"#6F8B55\" stroke-width=\"3\"/><g transform=\"translate(60 34)\"><ellipse cx=\"-4\" cy=\"-13\" rx=\"8\" ry=\"12\" fill=\"rgba(255,255,255,.9)\" transform=\"rotate(-25)\"/><ellipse cx=\"6\" cy=\"-13\" rx=\"7\" ry=\"11\" fill=\"rgba(255,255,255,.9)\" transform=\"rotate(20)\"/><ellipse rx=\"17\" ry=\"12\" fill=\"#FFCF5A\"/><rect x=\"-8\" y=\"-12\" width=\"5\" height=\"24\" fill=\"#2b2a1c\"/><rect x=\"2\" y=\"-12\" width=\"5\" height=\"24\" fill=\"#2b2a1c\"/><circle cx=\"14\" cy=\"-2\" r=\"7\" fill=\"#2b2a1c\"/><circle cx=\"16\" cy=\"-4\" r=\"2.400\" fill=\"#fff\"/></g><g fill=\"#F5B83D\" opacity=\".9\"><circle cx=\"78\" cy=\"70\" r=\"3\"/><circle cx=\"70\" cy=\"78\" r=\"3\"/><circle cx=\"84\" cy=\"80\" r=\"3\"/></g></svg>", "bg": "#FFF0C4", "kw": "bee garden bees honey nectar flowers wasps arcade action"}, {"h": "chess.html", "n": "Chess", "t": "Strategy", "s": "Robot (4 levels) or 2 players", "c": "board", "two": true, "svg": "<svg width=\"100\" height=\"96\" viewBox=\"0 0 100 100\"><rect x=\"6\" y=\"6\" width=\"88\" height=\"88\" rx=\"14\" fill=\"#fff0e3\"/><g fill=\"#eeae8f\"><rect x=\"6\" y=\"6\" width=\"22\" height=\"22\"/><rect x=\"50\" y=\"6\" width=\"22\" height=\"22\"/><rect x=\"28\" y=\"28\" width=\"22\" height=\"22\"/><rect x=\"72\" y=\"28\" width=\"22\" height=\"22\"/><rect x=\"6\" y=\"50\" width=\"22\" height=\"22\"/><rect x=\"50\" y=\"50\" width=\"22\" height=\"22\"/><rect x=\"28\" y=\"72\" width=\"22\" height=\"22\"/><rect x=\"72\" y=\"72\" width=\"22\" height=\"22\"/></g><g transform=\"translate(14 8) scale(1.45)\"><path d=\"M12 38c0-7 2-11 6.500-15-3-.2-5.700 1.500-8.500 3.500-1.200-3 1.500-7 5-10.500l2-6 3 3c3-4 8-4.500 11.500-1.500 5 4 6 15 4.500 30z\" fill=\"#545032\" stroke=\"#37341F\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><circle cx=\"19.500\" cy=\"15.500\" r=\"1.400\" fill=\"#FEF9D6\"/></g></svg>", "bg": "#FFE1D6", "kw": "chess strategy board robot computer king queen board strategy versus 2 players two players 2p multiplayer friend versus"}, {"h": "airhockey.html", "n": "Air Hockey", "t": "Robot \u00b7 2P", "s": "Robot or 2 players", "c": "board", "two": true, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><rect x=\"14\" y=\"6\" width=\"68\" height=\"84\" rx=\"12\" fill=\"#F2EDD0\" stroke=\"#545032\" stroke-width=\"5\"/><rect x=\"34\" y=\"4\" width=\"28\" height=\"5\" fill=\"#8DB36B\"/><rect x=\"34\" y=\"87\" width=\"28\" height=\"5\" fill=\"#F2874F\"/><path d=\"M16 48h64\" stroke=\"rgba(84,80,50,.25)\" stroke-width=\"2\"/><circle cx=\"48\" cy=\"48\" r=\"10\" fill=\"none\" stroke=\"rgba(84,80,50,.25)\" stroke-width=\"2\"/><circle cx=\"48\" cy=\"24\" r=\"10\" fill=\"#6F8B55\"/><circle cx=\"48\" cy=\"24\" r=\"7\" fill=\"#A8C08A\"/><circle cx=\"56\" cy=\"56\" r=\"6\" fill=\"#3A3720\"/><circle cx=\"44\" cy=\"72\" r=\"10\" fill=\"#E07A48\"/><circle cx=\"44\" cy=\"72\" r=\"7\" fill=\"#F79A6B\"/></svg>", "bg": "#E4EDD6", "kw": "air hockey puck paddle pong robot two player board strategy versus 2 players two players 2p multiplayer friend versus"}, {"h": "blocks.html", "n": "Block Blast", "t": "Puzzle", "s": "Fill rows, blast blocks", "c": "puzzle", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#F79A6B\"/><rect x=\"38\" y=\"10\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#F79A6B\"/><rect x=\"10\" y=\"38\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#FFD587\"/><rect x=\"38\" y=\"38\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#FFD587\"/><rect x=\"66\" y=\"38\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#FFD587\"/><rect x=\"66\" y=\"66\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#868570\"/><rect x=\"38\" y=\"66\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#868570\"/><rect x=\"10\" y=\"66\" width=\"26\" height=\"26\" rx=\"7\" fill=\"#A8C08A\"/></svg>", "bg": "#EEEBD3", "kw": "block blast 1010 blocks puzzle grid puzzle brain logic"}, {"h": "knifehit.html", "n": "Knife Hit", "t": "Arcade", "s": "Throw, stick, don't clash", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"40\" r=\"28\" fill=\"#B5763E\"/><circle cx=\"48\" cy=\"40\" r=\"24\" fill=\"#D9A066\"/><circle cx=\"48\" cy=\"40\" r=\"14\" fill=\"none\" stroke=\"rgba(120,70,30,.35)\" stroke-width=\"2\"/><circle cx=\"48\" cy=\"40\" r=\"6\" fill=\"none\" stroke=\"rgba(120,70,30,.35)\" stroke-width=\"2\"/><g transform=\"translate(48 88)\"><path d=\"M0-22l4 9v6h-8v-10z\" fill=\"#E8E6D8\"/><rect x=\"-5\" y=\"-7\" width=\"10\" height=\"3\" fill=\"#545032\"/><rect x=\"-3.500\" y=\"-4\" width=\"7\" height=\"14\" rx=\"3\" fill=\"#E07A48\"/></g><g transform=\"translate(22 22) rotate(-45)\"><path d=\"M0 8l3-8v-5h-6v5z\" fill=\"#E8E6D8\"/><rect x=\"-3\" y=\"-14\" width=\"6\" height=\"10\" rx=\"2.500\" fill=\"#E07A48\"/></g><circle cx=\"76\" cy=\"32\" r=\"7\" fill=\"#E0503C\"/></svg>", "bg": "#FFE3CF", "kw": "knife hit throw log apples arcade action"}, {"h": "balldrop.html", "n": "Ball Drop", "t": "Arcade", "s": "Tap, drop & catch", "c": "arcade", "two": false, "svg": "<svg width=\"92\" height=\"92\" viewBox=\"0 0 104 104\"><path d=\"M8 6v22l36 18v10h16V46l36-18V6\" fill=\"#fff\" opacity=\".92\"/><circle cx=\"30\" cy=\"24\" r=\"7\" fill=\"#FFD587\"/><circle cx=\"74\" cy=\"24\" r=\"7\" fill=\"#A8C08A\"/><circle cx=\"52\" cy=\"38\" r=\"7\" fill=\"#868570\"/><circle cx=\"52\" cy=\"70\" r=\"6\" fill=\"#F79A6B\"/><path d=\"M62 78h30l-6 22H68z\" fill=\"#A8C08A\"/></svg>", "bg": "#FFF0C4", "kw": "ball drop plinko pachinko catch arcade action"}, {"h": "tetris.html", "n": "Tetris", "t": "Classic", "s": "Stack blocks, clear lines", "c": "puzzle", "two": false, "svg": "<svg width=\"92\" height=\"92\" viewBox=\"0 0 104 104\"><g><rect x=\"30\" y=\"8\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#DAD7B5\"/><rect x=\"8\" y=\"30\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#DAD7B5\"/><rect x=\"30\" y=\"30\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#DAD7B5\"/><rect x=\"52\" y=\"30\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#DAD7B5\"/><rect x=\"8\" y=\"74\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#FFE3A6\"/><rect x=\"30\" y=\"74\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#FFE3A6\"/><rect x=\"52\" y=\"74\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#B5B49A\"/><rect x=\"74\" y=\"52\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#FFB39A\"/><rect x=\"74\" y=\"74\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#FFB39A\"/><rect x=\"52\" y=\"52\" width=\"22\" height=\"22\" rx=\"6\" fill=\"#C9DBB2\"/></g></svg>", "bg": "#FFE1D6", "kw": "tetris blocks falling classic lines puzzle brain logic"}, {"h": "stars.html", "n": "Catch the Stars", "t": "Arcade", "s": "Catch stars, dodge meteors", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><g fill=\"#FFD587\" stroke=\"#fff3a0\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M30 10l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z\"/><path d=\"M72 26l3.500 8 9 .8-7 5.500 2 9-7.500-5-7.500 5 2-9-7-5.500 9-.8z\" transform=\"translate(0 4)\"/></g><path d=\"M22 74h56l-6 18H28z\" fill=\"#F79A6B\"/><ellipse cx=\"50\" cy=\"74\" rx=\"28\" ry=\"6\" fill=\"#ffd3b3\"/><circle cx=\"42\" cy=\"83\" r=\"2\" fill=\"#46422A\"/><circle cx=\"58\" cy=\"83\" r=\"2\" fill=\"#46422A\"/></svg>", "bg": "#E4EDD6", "kw": "catch the stars star catcher basket meteors arcade action"}, {"h": "watersort.html", "n": "Water Sort", "t": "Puzzle", "s": "Pour and sort colours", "c": "puzzle", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><g stroke=\"#fff\" stroke-width=\"3\"><rect x=\"10\" y=\"14\" width=\"22\" height=\"74\" rx=\"9\" fill=\"#fff\" fill-opacity=\".5\"/><rect x=\"39\" y=\"14\" width=\"22\" height=\"74\" rx=\"9\" fill=\"#fff\" fill-opacity=\".5\"/><rect x=\"68\" y=\"14\" width=\"22\" height=\"74\" rx=\"9\" fill=\"#fff\" fill-opacity=\".5\"/></g><rect x=\"12\" y=\"52\" width=\"18\" height=\"34\" rx=\"7\" fill=\"#E07A48\"/><rect x=\"12\" y=\"34\" width=\"18\" height=\"18\" fill=\"#FFD587\"/><rect x=\"41\" y=\"40\" width=\"18\" height=\"46\" rx=\"7\" fill=\"#868570\"/><rect x=\"70\" y=\"58\" width=\"18\" height=\"28\" rx=\"7\" fill=\"#A8C08A\"/></svg>", "bg": "#EEEBD3", "kw": "water sort liquid tubes colors colours pour puzzle brain logic"}, {"h": "slice.html", "n": "Fruit Slicer", "t": "Arcade", "s": "Swipe to slice fruit", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><circle cx=\"46\" cy=\"56\" r=\"30\" fill=\"#E07A48\"/><circle cx=\"46\" cy=\"56\" r=\"23\" fill=\"#FFB39A\"/><path d=\"M8 84 L92 22\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M8 84 L92 22\" stroke=\"#E07A48\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".6\"/></svg>", "bg": "#FFE3CF", "kw": "fruit slicer ninja slice cut swipe arcade action"}, {"h": "snake.html", "n": "Snake", "t": "Arcade", "s": "Eat apples, don't crash", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><path d=\"M18 78 H58 a14 14 0 0 0 0-28 H40 a12 12 0 0 1 0-24 H78\" fill=\"none\" stroke=\"#E07A48\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"78\" cy=\"26\" r=\"9\" fill=\"#F5B83D\"/><circle cx=\"80\" cy=\"23\" r=\"2.6\" fill=\"#fff\"/><circle cx=\"80\" cy=\"23\" r=\"1.2\" fill=\"#46422A\"/><circle cx=\"18\" cy=\"52\" r=\"7\" fill=\"#D9693A\"/></svg>", "bg": "#FFF0C4", "kw": "snake classic apples arcade action"}, {"h": "mergefruits.html", "n": "Merge Fruits", "t": "Puzzle", "s": "Match and grow the fruits", "c": "puzzle", "two": false, "svg": "<span class=\"em\">\ud83c\udf49</span>", "bg": "#FFE1D6", "kw": "merge fruits watermelon suika drop puzzle brain logic"}, {"h": "tower.html", "n": "Tower Delivery", "t": "Physics", "s": "Balance boxes, beat the storm", "c": "arcade", "two": false, "svg": "<svg width=\"100\" height=\"96\" viewBox=\"0 0 104 100\"><path d=\"M0 84 L104 52 L104 100 L0 100Z\" fill=\"#A8C08A\"/><g transform=\"rotate(-17 50 70)\"><rect x=\"40\" y=\"6\" width=\"28\" height=\"22\" rx=\"5\" fill=\"#DAD7B5\" transform=\"rotate(5 54 17)\"/><rect x=\"36\" y=\"28\" width=\"30\" height=\"22\" rx=\"5\" fill=\"#FFB39A\"/><rect x=\"33\" y=\"50\" width=\"32\" height=\"20\" rx=\"5\" fill=\"#ffcf8a\"/><rect x=\"22\" y=\"70\" width=\"58\" height=\"18\" rx=\"7\" fill=\"#F79A6B\"/><circle cx=\"34\" cy=\"90\" r=\"8\" fill=\"#46422A\"/><circle cx=\"68\" cy=\"90\" r=\"8\" fill=\"#46422A\"/><circle cx=\"34\" cy=\"90\" r=\"3.5\" fill=\"#ffd9b8\"/><circle cx=\"68\" cy=\"90\" r=\"3.5\" fill=\"#ffd9b8\"/></g></svg>", "bg": "#E4EDD6", "kw": "tower delivery cart boxes physics balance truck arcade action"}, {"h": "breakout.html", "n": "Breakout", "t": "Arcade", "s": "Smash all the bricks", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><rect x=\"8\" y=\"12\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#E07A48\"/><rect x=\"37\" y=\"12\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#E07A48\"/><rect x=\"66\" y=\"12\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#E07A48\"/><rect x=\"8\" y=\"28\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#F79A6B\"/><rect x=\"66\" y=\"28\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#F79A6B\"/><rect x=\"8\" y=\"44\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#A8C08A\"/><circle cx=\"50\" cy=\"66\" r=\"6\" fill=\"#fff\" stroke=\"#E07A48\" stroke-width=\"3\"/><rect x=\"28\" y=\"84\" width=\"44\" height=\"9\" rx=\"4.5\" fill=\"#F5B83D\"/></svg>", "bg": "#EEEBD3", "kw": "breakout arkanoid bricks paddle ball pong arcade action"}, {"h": "memory.html", "n": "Memory Match", "t": "Brain", "s": "Find all the pairs", "c": "puzzle", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><rect x=\"8\" y=\"22\" width=\"40\" height=\"52\" rx=\"10\" fill=\"#F79A6B\" transform=\"rotate(-8 28 48)\"/><rect x=\"52\" y=\"22\" width=\"40\" height=\"52\" rx=\"10\" fill=\"#fff\" transform=\"rotate(8 72 48)\"/><text x=\"72\" y=\"62\" font-size=\"30\" text-anchor=\"middle\" transform=\"rotate(8 72 48)\">\ud83c\udf53</text><text x=\"28\" y=\"60\" font-size=\"26\" text-anchor=\"middle\" fill=\"#fff\" font-family=\"Poppins,sans-serif\" font-weight=\"800\" transform=\"rotate(-8 28 48)\">?</text></svg>", "bg": "#FFE3CF", "kw": "memory match pairs cards brain concentration puzzle brain logic"}, {"h": "connect4.html", "n": "Four in a Row", "t": "Robot \u00b7 2P", "s": "Connect four to win", "c": "board", "two": true, "svg": "<svg width=\"96\" height=\"82\" viewBox=\"0 0 104 88\"><rect x=\"2\" y=\"2\" width=\"100\" height=\"84\" rx=\"18\" fill=\"#6E6D58\"/>\n        <g fill=\"#545032\" opacity=\".85\"><circle cx=\"22\" cy=\"22\" r=\"10\"/><circle cx=\"52\" cy=\"22\" r=\"10\"/><circle cx=\"82\" cy=\"22\" r=\"10\"/><circle cx=\"22\" cy=\"44\" r=\"10\"/><circle cx=\"82\" cy=\"44\" r=\"10\"/></g>\n        <circle cx=\"52\" cy=\"44\" r=\"10\" fill=\"#F5B83D\"/><circle cx=\"22\" cy=\"66\" r=\"10\" fill=\"#E07A48\"/><circle cx=\"52\" cy=\"66\" r=\"10\" fill=\"#E07A48\"/><circle cx=\"82\" cy=\"66\" r=\"10\" fill=\"#F5B83D\"/></svg>", "bg": "#FFF0C4", "kw": "connect 4 connect four four in a row 4 in a row robot computer board strategy versus 2 players two players 2p multiplayer friend versus"}, {"h": "mines.html", "n": "Minesweeper", "t": "Logic", "s": "Find the mines, safely", "c": "puzzle", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 100 100\"><rect x=\"8\" y=\"8\" width=\"38\" height=\"38\" rx=\"9\" fill=\"#F79A6B\"/><rect x=\"54\" y=\"8\" width=\"38\" height=\"38\" rx=\"9\" fill=\"#fff\"/><rect x=\"8\" y=\"54\" width=\"38\" height=\"38\" rx=\"9\" fill=\"#fff\"/><rect x=\"54\" y=\"54\" width=\"38\" height=\"38\" rx=\"9\" fill=\"#F79A6B\"/><text x=\"73\" y=\"38\" font-size=\"26\" font-weight=\"800\" text-anchor=\"middle\" fill=\"#545032\" font-family=\"Poppins,sans-serif\">1</text><text x=\"27\" y=\"84\" font-size=\"26\" font-weight=\"800\" text-anchor=\"middle\" fill=\"#6F8B55\" font-family=\"Poppins,sans-serif\">2</text><text x=\"27\" y=\"36\" font-size=\"24\" text-anchor=\"middle\">\ud83d\udea9</text><text x=\"73\" y=\"82\" font-size=\"24\" text-anchor=\"middle\">\ud83d\udca3</text></svg>", "bg": "#FFE1D6", "kw": "minesweeper mines bombs logic flags puzzle brain logic"}, {"h": "whackamole.html", "n": "Whack-a-Mole", "t": "Arcade", "s": "Bonk moles, skip bombs", "c": "arcade", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><ellipse cx=\"48\" cy=\"78\" rx=\"34\" ry=\"10\" fill=\"#4E3A22\"/><path d=\"M22 78V54a26 26 0 0 1 52 0v24z\" fill=\"#A8683C\"/><ellipse cx=\"48\" cy=\"70\" rx=\"15\" ry=\"10\" fill=\"#F4D5B5\"/><circle cx=\"39\" cy=\"52\" r=\"4\" fill=\"#2b2a1c\"/><circle cx=\"57\" cy=\"52\" r=\"4\" fill=\"#2b2a1c\"/><ellipse cx=\"48\" cy=\"61\" rx=\"6\" ry=\"4\" fill=\"#F59BA0\"/><rect x=\"56\" y=\"10\" width=\"34\" height=\"16\" rx=\"5\" fill=\"#E07A48\" transform=\"rotate(25 73 18)\"/><rect x=\"66\" y=\"24\" width=\"7\" height=\"30\" rx=\"3\" fill=\"#545032\" transform=\"rotate(25 70 39)\"/></svg>", "bg": "#E4EDD6", "kw": "whack a mole whackamole hammer moles arcade action"}, {"h": "flappy.html", "n": "Flappy Fly", "t": "Solo", "s": "Keep the balloon on the wire", "c": "arcade", "two": false, "svg": "<span class=\"em\">\ud83c\udf88</span>", "bg": "#EEEBD3", "kw": "flappy bird fly balloon wire tap arcade action"}, {"h": "simon.html", "n": "Simon Says", "t": "Brain", "s": "Remember the pattern", "c": "puzzle", "two": false, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 96 96\"><circle cx=\"48\" cy=\"48\" r=\"42\" fill=\"#545032\"/><path d=\"M48 12a36 36 0 0 0-36 36h32V12z\" fill=\"#F2874F\"/><path d=\"M52 12a36 36 0 0 1 36 36H52z\" fill=\"#FFCF5A\"/><path d=\"M12 52a36 36 0 0 0 36 36V52z\" fill=\"#8DB36B\"/><path d=\"M52 52h36a36 36 0 0 1-36 36z\" fill=\"#7FA7C9\"/><circle cx=\"48\" cy=\"48\" r=\"13\" fill=\"#FEF9D6\" stroke=\"#545032\" stroke-width=\"5\"/></svg>", "bg": "#FFE3CF", "kw": "simon says memory pattern colors colours sequence brain puzzle brain logic"}, {"h": "checkers.html", "n": "Checkers", "t": "Robot \u00b7 2P", "s": "Jump your way to victory", "c": "board", "two": true, "svg": "<svg width=\"96\" height=\"96\" viewBox=\"0 0 104 104\"><rect x=\"4\" y=\"4\" width=\"96\" height=\"96\" rx=\"14\" fill=\"#FEF9D6\"/><g fill=\"#c9703f\"><rect x=\"28\" y=\"4\" width=\"24\" height=\"24\"/><rect x=\"76\" y=\"4\" width=\"24\" height=\"24\" rx=\"0\"/><rect x=\"4\" y=\"28\" width=\"24\" height=\"24\"/><rect x=\"52\" y=\"28\" width=\"24\" height=\"24\"/><rect x=\"28\" y=\"52\" width=\"24\" height=\"24\"/><rect x=\"76\" y=\"52\" width=\"24\" height=\"24\"/><rect x=\"4\" y=\"76\" width=\"24\" height=\"24\"/><rect x=\"52\" y=\"76\" width=\"24\" height=\"24\"/></g><circle cx=\"40\" cy=\"40\" r=\"10\" fill=\"#6F8B55\"/><circle cx=\"64\" cy=\"64\" r=\"10\" fill=\"#E07A48\"/><circle cx=\"16\" cy=\"88\" r=\"10\" fill=\"#E07A48\"/></svg>", "bg": "#FFF0C4", "kw": "checkers draughts board robot computer board strategy versus 2 players two players 2p multiplayer friend versus"}, {"h": "crackcode.html", "n": "Crack the Code", "t": "Brain", "s": "Guess the 4 numbers", "c": "puzzle", "two": false, "svg": "<svg width=\"100\" height=\"100\" viewBox=\"0 0 104 104\"><g fill=\"#fff\"><rect x=\"6\" y=\"20\" width=\"20\" height=\"28\" rx=\"7\"/><rect x=\"29\" y=\"20\" width=\"20\" height=\"28\" rx=\"7\"/><rect x=\"52\" y=\"20\" width=\"20\" height=\"28\" rx=\"7\"/><rect x=\"75\" y=\"20\" width=\"20\" height=\"28\" rx=\"7\"/></g><circle cx=\"20\" cy=\"76\" r=\"8\" fill=\"#A8C08A\"/><circle cx=\"43\" cy=\"76\" r=\"8\" fill=\"#A8C08A\"/><circle cx=\"66\" cy=\"76\" r=\"8\" fill=\"#F5B83D\"/><circle cx=\"89\" cy=\"76\" r=\"8\" fill=\"#fff\" opacity=\".7\"/><g font-family=\"Poppins,system-ui,sans-serif\" font-weight=\"800\" font-size=\"20\" fill=\"#46422A\" text-anchor=\"middle\"><text x=\"16\" y=\"41\">4</text><text x=\"39\" y=\"41\">2</text><text x=\"62\" y=\"41\">7</text><text x=\"85\" y=\"41\">?</text></g></svg>", "bg": "#FFE1D6", "kw": "crack the code mastermind guess numbers brain logic puzzle brain logic"}, {"h": "spot.html", "n": "Spot Match", "t": "Reflex", "s": "Find it before time runs out", "c": "puzzle", "two": false, "svg": "<svg width=\"100\" height=\"100\" viewBox=\"0 0 104 104\"><circle cx=\"32\" cy=\"30\" r=\"24\" fill=\"#fff\"/><circle cx=\"72\" cy=\"74\" r=\"24\" fill=\"#fff\"/><text x=\"32\" y=\"40\" font-size=\"28\" text-anchor=\"middle\">\ud83d\udc19</text><text x=\"72\" y=\"84\" font-size=\"28\" text-anchor=\"middle\">\ud83c\udf55</text></svg>", "bg": "#E4EDD6", "kw": "spot it match symbols reflex find puzzle brain logic"}, {"h": "tictactoe.html", "n": "X and O", "t": "Robot \u00b7 2P", "s": "Three in a row wins", "c": "board", "two": true, "svg": "<svg width=\"90\" height=\"90\" viewBox=\"0 0 104 104\"><rect x=\"4\" y=\"4\" width=\"96\" height=\"96\" rx=\"22\" fill=\"#fff\" opacity=\".9\"/><g stroke=\"#EEEBD3\" stroke-width=\"4\" stroke-linecap=\"round\"><path d=\"M36 14v76M68 14v76M14 36h76M14 68h76\"/></g><g stroke=\"#E07A48\" stroke-width=\"7\" stroke-linecap=\"round\"><path d=\"M16 16L30 30M30 16L16 30\"/><path d=\"M42 42L58 58M58 42L42 58\"/></g><circle cx=\"84\" cy=\"24\" r=\"8\" fill=\"none\" stroke=\"#6F8B55\" stroke-width=\"7\"/><circle cx=\"24\" cy=\"82\" r=\"8\" fill=\"none\" stroke=\"#6F8B55\" stroke-width=\"7\"/></svg>", "bg": "#EEEBD3", "kw": "tic tac toe tictactoe noughts and crosses x o xo robot board strategy versus 2 players two players 2p multiplayer friend versus"}],FEAT=[["mosquito.html", "New", "Sleepy Night", "Keep the mosquitoes away so Leo can sleep through the night.", "#3A3F63", "#EEF0FA"], ["minigolf.html", "New", "Mini Golf", "Nine holes with sand, water and a spinning windmill.", "#5F8A45", "#EEF6E6"], ["sumo.html", "2 players", "Sumo Push", "Shove your rival off the icy ring. Robot or friend.", "#A8683C", "#FFF4E6"], ["fishing.html", "New", "Cast deep. Catch big.", "The deeper the fish, the bigger the score. Just watch out for sharks.", "#2F6C72", "#E6F3EF"], ["jamfactory.html", "New", "Jam Factory", "Sort the harvest into jars before the belt overflows.", "#E07A48", "#FFF4E6"], ["chess.html", "Strategy", "Chess", "Four robot levels, from beginner to pro. Or play a friend.", "#545032", "#FEF9D6"], ["beegarden.html", "New", "Bee Garden", "Collect nectar, dodge the wasps and fill the hive by nightfall.", "#6F8B55", "#F2F7E8"], ["airhockey.html", "2 players", "Air Hockey", "Quick matches against the robot or a friend on one phone.", "#B8552A", "#FFF0E6"], ["blocks.html", "Puzzle", "Block Blast", "Drop the pieces, clear the lines, chase your best score.", "#8A5F7E", "#F7EDF4"]],ROWS=[["New on Apres", "new", ["mosquito.html", "minigolf.html", "sumo.html", "duel.html", "fishing.html", "jamfactory.html", "beegarden.html", "knifehit.html"]], ["Popular", "pop", ["chess.html", "blocks.html", "tetris.html", "balldrop.html", "watersort.html", "slice.html", "mergefruits.html", "snake.html"]], ["Puzzle and brain", "puzzle", null], ["Arcade", "arcade", null], ["Play with a friend", "two", null]];
+var $=function(i){return document.getElementById(i)};
+AP.autoTap();
+function ls(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var by={};GAMES.forEach(function(g){by[g.h]=g});
+var favs=[];try{favs=JSON.parse(ls('ap_favs','[]'))||[]}catch(e){}
+favs=favs.filter(function(h){return by[h]});
+var HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+function tile(g,heart){
+  var a=document.createElement('a');a.className='tile';a.href=g.h;
+  a.innerHTML='<span class="ic" style="background:'+g.bg+'">'+g.svg+'</span><b></b><small></small>';
+  a.querySelector('b').textContent=g.n;a.querySelector('small').textContent=g.t;
+  if(heart){var b=document.createElement('button');b.className='fav';b.innerHTML=HEART;b.setAttribute('aria-label','Favourite '+g.n);
+    var paint=function(){var on=favs.indexOf(g.h)>=0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};paint();
+    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var i=favs.indexOf(g.h);if(i>=0)favs.splice(i,1);else{favs.push(g.h);AP.sfx.pop();AP.vib(10)}lset('ap_favs',JSON.stringify(favs));paint();renderFavs()});
+    a.querySelector('.ic').style.position='relative';a.appendChild(b)}
+  return a;
+}
+/* featured carousel (order changes every day) */
+var day=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5),fe=$('feat'),dots=$('dots');
+var rot=FEAT.slice(day%FEAT.length).concat(FEAT.slice(0,day%FEAT.length));
+rot.forEach(function(f,i){var g=by[f[0]];var a=document.createElement('a');a.className='fc';a.href=f[0];a.style.background=f[4];
+  a.innerHTML='<span class="fb"></span><span class="fa">'+g.svg+'</span><small></small><b></b><p></p><span class="pl" style="color:'+f[4]+'">▶ Play</span>';
+  a.querySelector('small').textContent=f[1];a.querySelector('b').textContent=f[2];a.querySelector('p').textContent=f[3];fe.appendChild(a);
+  var d=document.createElement('i');if(!i)d.className='on';dots.appendChild(d)});
+var cur=0,touched=false;
+function setDot(){var w=fe.children[0].offsetWidth+12;cur=Math.round(fe.scrollLeft/w);[].forEach.call(dots.children,function(d,i){d.classList.toggle('on',i===cur)})}
+fe.addEventListener('scroll',function(){setDot()},{passive:true});
+['pointerdown','touchstart'].forEach(function(ev){fe.addEventListener(ev,function(){touched=true},{passive:true})});
+setInterval(function(){if(touched||document.hidden||!$('v-home').classList.contains('on'))return;var n=(cur+1)%fe.children.length;fe.scrollTo({left:n*(fe.children[0].offsetWidth+12),behavior:'smooth'})},5000);
+/* continue playing */
+var rec=[];try{rec=JSON.parse(ls('ap_recent','[]'))||[]}catch(e){}
+rec=rec.filter(function(h){return by[h]}).slice(0,8);
+if(rec.length){$('recentSec').hidden=false;rec.forEach(function(h){$('recent').appendChild(tile(by[h],false))})}
+/* category rows */
+ROWS.forEach(function(r){
+  var list=r[2]?r[2].map(function(h){return by[h]}):GAMES.filter(function(g){return r[1]==='two'?g.two:g.c===r[1]});
+  var s=document.createElement('div');s.className='sec';
+  s.innerHTML='<div class="sh"><h2></h2><button>See all</button></div><div class="row"></div>';
+  s.querySelector('h2').textContent=r[0];
+  var f=(r[1]==='new'||r[1]==='pop')?'all':r[1];
+  s.querySelector('button').addEventListener('click',function(){setFilter(f);go('games')});
+  list.forEach(function(g){s.querySelector('.row').appendChild(tile(g,false))});
+  $('rows').appendChild(s)});
+/* games tab + search */
+function norm(t){return String(t).toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+function ed(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;var d=[],i,j;for(i=0;i<=a.length;i++){d[i]=[i];for(j=1;j<=b.length;j++)d[i][j]=i?0:j}for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++){var c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+var STOP={game:1,games:1,the:1,a:1,an:1,play:1,playing:1,of:1,'in':1};
+GAMES.forEach(function(g,i){var t=tile(g,true);t.dataset.c=g.c;t.dataset.two=g.two?1:0;t.dataset.i=i;
+  var nm=norm(g.n),all=norm(g.n+' '+g.s+' '+g.t+' '+g.kw);g._nm=nm;g._w=all.split(' ');g._c=all.replace(/ /g,'');g._tile=t;$('all').appendChild(t)});
+function match(g,toks,whole){
+  var sc=0,nmC=g._nm.replace(/ /g,'');
+  if(g._nm.indexOf(whole)===0)sc+=100;else if(g._nm.indexOf(whole)>=0)sc+=60;
+  if(whole.replace(/ /g,'').length>2&&g._c.indexOf(whole.replace(/ /g,''))>=0)sc+=30;
+  for(var k=0;k<toks.length;k++){var q=toks[k],best=0;
+    for(var w=0;w<g._w.length;w++){var x=g._w[w];if(!x)continue;
+      if(x===q){best=Math.max(best,w<g._nm.split(' ').length?40:25)}
+      else if(x.indexOf(q)===0){best=Math.max(best,w<g._nm.split(' ').length?30:18)}
+      else if(q.length>=4&&ed(q,x,q.length>=7?2:1)<=(q.length>=7?2:1)){best=Math.max(best,10)}}
+    if(!best&&q.length>=3&&g._c.indexOf(q)>=0)best=8;
+    if(!best)return 0;sc+=best}
+  return sc}
+var flt='all';
+function apply(){var raw=$('q').value,whole=norm(raw),toks=whole.split(' ').filter(function(t){return t&&!STOP[t]}),n=0;
+  $('qx').hidden=!raw;var searching=toks.length>0;
+  var box=$('all'),items=GAMES.map(function(g){var t=g._tile,ok,sc=0;
+    if(searching){sc=toks.length?match(g,toks,whole):0;ok=sc>0}
+    else ok=flt==='all'||(flt==='fav'?favs.indexOf(g.h)>=0:flt==='two'?g.two:g.c===flt);
+    t.hidden=!ok;if(ok)n++;return{t:t,sc:sc,i:+t.dataset.i}});
+  if(searching)items.sort(function(a,b){return b.sc-a.sc||a.i-b.i});else items.sort(function(a,b){return a.i-b.i});
+  items.forEach(function(x){box.appendChild(x.t)});
+  [].forEach.call($('chips').children,function(b){b.classList.toggle('sel',!searching&&b.dataset.f===flt);b.style.opacity=searching?.55:1});
+  $('cnt').textContent=n+(n===1?' game':' games');$('qhint').hidden=!(searching&&flt!=='all');$('qhint').textContent='Searching all games';
+  $('none').hidden=!!n;$('none').innerHTML=!searching&&flt==='fav'?'<b>No favourites yet</b>Tap the heart on any game to keep it here.':'<b>No games found</b>Try another word, like “puzzle”, “robot” or “2 players”.'}
+function setFilter(f){flt=f;if($('q').value){$('q').value=''}apply()}
+[].forEach.call($('chips').children,function(b){b.addEventListener('click',function(){setFilter(b.dataset.f);AP.sfx.tap()})});
+$('qx').addEventListener('click',function(){$('q').value='';apply();$('q').focus()});
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter'){var first=[].filter.call($('all').children,function(t){return !t.hidden})[0];if(first&&$('q').value.trim()){e.preventDefault();location.href=first.getAttribute('href')}else $('q').blur()}});
+$('q').addEventListener('input',apply);apply();
+/* favourites (row on Home + filter in Games) */
+function renderFavs(){var row=$('favRow');row.innerHTML='';favs.forEach(function(h){row.appendChild(tile(by[h],false))});$('favSec').hidden=!favs.length;
+  [].forEach.call($('all').children,function(t){var b=t.querySelector('.fav');if(b){var on=favs.indexOf(t.getAttribute('href'))>=0;b.classList.toggle('on',on)}});
+  if(flt==='fav')apply()}
+renderFavs();
+/* ---------- progression UI ---------- */
+var PR=AP.prog,fmt=function(n){return Number(n).toLocaleString('en-US')};
+function itemOf(id){return PR.SHOP.filter(function(x){return x.id===id})[0]}
+function header(){var P=PR.P;$('hC').textContent=fmt(P.coins);$('hS').textContent=P.streak;
+  $('hAvE').textContent=(itemOf(P.avatar)||{e:'🙂'}).e;$('hLv').textContent=P.lvl}
+function left(){var n=new Date(),m=new Date(n);m.setHours(24,0,0,0);var s=Math.max(0,(m-n)/1000|0);return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'}
+function today(){PR.ensureDay();var P=PR.P,rs=PR.rewardState(),b=$('drBtn');
+  if(rs.ready){b.classList.remove('done');$('drT').textContent='Daily reward ready';$('drS').textContent='Day '+(rs.day+1)+' of 7 · '+PR.DAILY[rs.day]+' coins';$('drE').style.display=''}
+  else{b.classList.add('done');$('drT').textContent='🔥 '+P.streak+' day streak';var nd=P.dayIdx%7;$('drS').textContent='Come back tomorrow for '+PR.DAILY[nd]+' coins';$('drE').style.display='none'}
+  $('chT').textContent='New in '+left();var box=$('chs');box.innerHTML='';
+  P.ch.forEach(function(c,i){var d=document.createElement('div');d.className='ch'+(c.claimed?' ok':'');var g=c.g&&by[c.g];
+    d.innerHTML='<span class="ci" style="background:'+(g?g.bg:'var(--cream2)')+'">'+(g?g.svg:'<span style="font-size:20px">🎲</span>')+'</span><span class="cm"><b></b><div class="bar"><i style="width:'+Math.round(c.p/c.n*100)+'%"></i></div></span><span class="cr"></span>';
+    d.querySelector('b').textContent=c.txt;var cr=d.querySelector('.cr');
+    if(c.claimed)cr.textContent='✓ Done';
+    else if(c.done){var bt=document.createElement('button');bt.textContent='Claim 🪙'+c.c;bt.onclick=function(e){e.stopPropagation();var r=PR.claimChallenge(i);if(r){AP.sfx.win();AP.confetti(60);AP.vib([30,30,60]);PR.announce(r);refresh()}};cr.appendChild(bt)}
+    else cr.textContent=(c.id==='sc'?fmt(c.p)+'/'+fmt(c.n):c.p+'/'+c.n)+' · 🪙'+c.c;
+    if(g&&!c.claimed){d.style.cursor='pointer';d.onclick=function(){location.href=c.g}}
+    box.appendChild(d)})}
+function shop(){var P=PR.P;$('sC').textContent=fmt(P.coins);
+  [['theme','shopT'],['avatar','shopA']].forEach(function(k){var box=$(k[1]);box.innerHTML='';
+    PR.SHOP.filter(function(x){return x.kind===k[0]}).forEach(function(it){var d=document.createElement('div'),own=!!P.owned[it.id],cur=P.theme===it.id||P.avatar===it.id;d.className='si'+(cur?' on':'');
+      d.innerHTML=(it.kind==='theme'?'<div class="sw">'+it.sw.map(function(c){return '<i style="background:'+c+'"></i>'}).join('')+'</div>':'<div class="em">'+it.e+'</div>')+'<b></b><button></button>';
+      d.querySelector('b').textContent=it.name;var bt=d.querySelector('button');
+      if(cur){bt.textContent='In use';bt.className='own'}else if(own){bt.textContent='Use';bt.className='use'}else if(P.coins>=it.price){bt.textContent='Buy · 🪙'+fmt(it.price)}else{bt.textContent='🪙'+fmt(it.price);bt.className='poor'}
+      bt.onclick=function(){if(cur)return;if(own){PR.use(it.id);AP.sfx.tap();refresh();return}var r=PR.buy(it.id);
+        if(r==='ok'){PR.use(it.id);AP.sfx.win();AP.confetti(70);PR.toast('Unlocked: '+it.name,true);refresh()}else if(r==='poor'){PR.toast('You need '+fmt(it.price-P.coins)+' more coins')}};
+      box.appendChild(d)})})}
+function profile(){var P=PR.P;$('pAv').textContent=(itemOf(P.avatar)||{e:'🙂'}).e;$('pLv').textContent='Level '+P.lvl;var nd=PR.need(P.lvl);$('pXp').style.width=Math.round(P.xp/nd*100)+'%';$('pXpT').textContent=fmt(P.xp)+' / '+fmt(nd)+' XP to level '+(P.lvl+1);
+  $('st1').textContent=fmt(P.played);$('st2').textContent=fmt(P.wins);$('st3').textContent=P.best;$('st4').textContent=Object.keys(P.tried).length+'/'+Object.keys(PR.GAMES).length;$('st5').textContent=fmt(P.earned);$('st6').textContent=P.chDone;
+  var box=$('bds');box.innerHTML='';var got=0;PR.BADGES.forEach(function(b){var on=!!P.badges[b[0]];if(on)got++;var d=document.createElement('div');d.className='bd'+(on?'':' lock');d.innerHTML='<i></i><b></b><small></small>';d.querySelector('i').textContent=b[1];d.querySelector('b').textContent=b[2];d.querySelector('small').textContent=b[3];box.appendChild(d)});
+  $('bdC').textContent=got+' of '+PR.BADGES.length;$('sndT').classList.toggle('on',!AP.muted())}
+$('sndT').addEventListener('click',function(){AP.setMuted(!AP.muted());profile();AP.sfx.tap()});
+function refresh(){header();today();shop();profile()}
+/* daily reward popup */
+function openDaily(){var rs=PR.rewardState();if(!rs.ready)return;var box=$('days');box.innerHTML='';
+  PR.DAILY.forEach(function(a,i){var d=document.createElement('div');d.className=(i<rs.day?'past':i===rs.day?'now':'')+(i===6?' d7':'');d.innerHTML='Day '+(i+1)+'<b>'+(i===6?'🎁 ':'🪙')+a+'</b>';box.appendChild(d)});
+  $('drOvS').textContent=rs.streak>1?'🔥 '+rs.streak+' days in a row! Keep it going.':'Come back every day. Day 7 gives a big bonus!';$('drOv').classList.add('show')}
+$('drBtn').addEventListener('click',openDaily);$('hStreak').addEventListener('click',function(){go('home');if(PR.rewardState().ready)openDaily()});
+$('drLater').addEventListener('click',function(){$('drOv').classList.remove('show')});
+$('drClaim').addEventListener('click',function(){var r=PR.claimDaily();$('drOv').classList.remove('show');if(r){AP.sfx.win();AP.confetti(120);AP.vib([40,30,80]);PR.toast('+'+r.coins+' 🪙 daily reward',true);r.events.forEach(function(e){if(e.t==='lvl')PR.toast('⬆️ Level '+e.v+'!',true,500);if(e.t==='badge')PR.toast(e.v[1]+' Badge: '+e.v[2],true,900)})}refresh()});
+$('hCoins').addEventListener('click',function(){go('shop')});$('hAva').addEventListener('click',function(){go('prof')});
+refresh();if(PR.rewardState().ready)setTimeout(openDaily,700);
+setInterval(function(){$('chT').textContent='New in '+left()},30000);
+addEventListener('pageshow',function(e){if(e.persisted){PR.reload();refresh()}});
+/* tabs (with back-button support) */
+function go(t,noHash){['home','games','shop','prof'].forEach(function(k){$('v-'+k).classList.toggle('on',k===t)});
+  [].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.dataset.t===t)});
+  window.scrollTo(0,0);if(!noHash){var h=t==='home'?'':'#'+t;if(location.hash!==h)history.pushState(null,'',h||location.pathname)}}
+[].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.addEventListener('click',function(){go(b.dataset.t);AP.sfx.tap()})});
+addEventListener('popstate',function(){go((location.hash||'#home').slice(1),true)});
+if(/^#(games|shop|prof)$/.test(location.hash))go(location.hash.slice(1),true);
+$('fakeS').addEventListener('click',function(){flt='all';go('games');$('q').focus();apply()});
+$('logo').addEventListener('click',function(){go('home')});
+window.__AP_HOME={go:go,refresh:refresh,openDaily:openDaily};
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
