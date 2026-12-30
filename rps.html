@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Rock Paper Scissors · Apres</title>
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="apres-icon-192.png">
+<link rel="apple-touch-icon" href="apres-apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#arena{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:0;background:#FFFDF2;border:2px solid var(--khaki);border-radius:26px;box-shadow:0 6px 0 var(--khaki),var(--shadow);padding:12px;position:relative;overflow:hidden}
+#arena::before{content:"";position:absolute;left:12px;right:12px;top:50%;border-top:2px dashed var(--khaki)}
+.half{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:1}
+.hw{display:grid;place-items:center;width:clamp(110px,30vw,150px);height:clamp(110px,30vw,150px);border-radius:50%;background:var(--cream2);border:3px solid var(--khaki)}
+.ptop .hw{transform:rotate(180deg)}.two .ptop .hw{transform:none}.two .ptop{transform:rotate(180deg)}
+.ptop .hw{background:#EEF3E6;border-color:var(--sage)}.pbot .hw{background:#FFF0E6;border-color:var(--salmon)}
+.hand{font-size:clamp(58px,17vw,84px);line-height:1;display:block;transition:transform .2s,filter .2s,opacity .2s}
+.hand.shake{animation:shk .26s ease-in-out infinite}
+@keyframes shk{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-16px) rotate(-8deg)}}
+.hand.pop{animation:pp .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pp{0%{transform:scale(.5)}100%{transform:scale(1)}}
+.hand.win{filter:drop-shadow(0 0 14px rgba(245,184,61,.95))}.hand.lose{opacity:.45;transform:scale(.82)}
+#mid{position:relative;z-index:1;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center;background:#FFFDF2;padding:2px 10px;margin:0 auto;border-radius:16px}
+#cd{font-size:30px;font-weight:800;color:var(--olive);min-height:38px;line-height:38px}
+#res{font-size:18px;font-weight:800;min-height:24px;color:var(--olivegrey)}#res.a{color:var(--apricot-d)}#res.b{color:var(--sage-d)}
+#mind{font-size:13px;font-weight:600;color:var(--mute);min-height:18px}
+#hist{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:22px}
+#hist i{font-style:normal;font-size:13px;padding:1px 6px;border-radius:99px;background:var(--cream2);border:1.5px solid var(--khaki)}
+#hist i.a{border-color:var(--apricot);background:#FFF0E6}#hist i.b{border-color:var(--sage);background:#EEF3E6}
+.pk{display:flex;gap:8px;width:100%;max-width:400px}
+.pk button{flex:1;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-radius:18px;border:2px solid var(--khaki);background:#fff;box-shadow:0 4px 0 var(--khaki);cursor:pointer;color:var(--olive);transition:transform .1s,box-shadow .1s,opacity .15s}
+.pk button span{font-size:34px;line-height:1.1}.pk button small{font-size:12px;font-weight:700}
+.pk button:active{transform:translateY(4px);box-shadow:0 0 0 var(--khaki)}
+.pk button:disabled{opacity:.55;cursor:default}
+.pk button.lk{opacity:1;background:var(--cream2)}.pk button.lk span,.pk button.lk small{visibility:hidden}
+.pk button.lk::after{content:"🔒";font-size:26px;position:absolute}
+.pk button{position:relative}
+#pk2{display:none}.two #pk2{display:flex}
+#app>.top h1{font-size:clamp(16px,4.8vw,22px);white-space:nowrap}
+.lab{font-weight:700;font-size:12px;color:var(--mute);text-align:left;margin:2px 4px -6px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Rock Paper Scissors</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx"><span id="e2">🤖</span> <span id="n2">Robot</span> <b id="s2">0</b></span><span class="chipx">First to 3</span><span class="chipx"><span id="e1">🙂</span> <span id="n1">You</span> <b id="s1">0</b></span></div>
+  <div id="arena">
+    <div class="half ptop"><div class="hw"><span class="hand" id="hB">✊</span></div><div class="pk" id="pk2"></div></div>
+    <div id="mid"><div id="cd"></div><div id="res"></div><div id="mind"></div><div id="hist"></div></div>
+    <div class="half pbot"><div class="hw"><span class="hand" id="hA">✊</span></div><div class="pk" id="pk1"></div></div>
+  </div>
+<div class="ov show" id="menu"><div class="card"><h2>Rock Paper Scissors</h2><p>Rock beats scissors, scissors beats paper, paper beats rock. First to 3 wins. The robot <b>learns your habits</b>, so stay unpredictable! With 2 players, each of you picks in secret on your own side.</p>
+<div class="seg" id="sM"><button>🤖 vs Robot</button><button>👥 2 Players</button></div>
+<div id="lv"><div class="lab">Robot level</div><div class="seg" id="sL" style="margin-top:10px"><button>Easy</button><button>Smart</button><button>Mind reader</button></div></div>
+<button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Rematch</button><button class="big alt" id="chg">Change mode</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+const E=['✊','🖐️','✌️'],NM=['Rock','Paper','Scissors'];
+let mode=LS.g('rp_mode','bot')==='two'?'two':'bot',lvl=parseInt(LS.g('rp_lvl','1'),10);if(!(lvl>=0&&lvl<=2))lvl=1;
+let S=null,gen=0;const WIN=3;
+const beats=(a,b)=>(a-b+3)%3===1;
+/* ---------- the robot's brain (remembers your habits between games) ---------- */
+let B;try{B=JSON.parse(LS.g('rp_brain','null'))}catch(e){B=null}
+if(!B||!B.f||B.f.length!==3)B={f:[1,1,1],m1:[[1,1,1],[1,1,1],[1,1,1]],m2:{},ws:[1,1,1],ls:[1,1,1]};
+function saveB(){LS.s('rp_brain',JSON.stringify(B))}
+const argmax=a=>a.indexOf(Math.max(...a));
+function experts(h){// each expert guesses your next move
+  const out=[];out.push(argmax(B.f));
+  if(h.length){out.push(argmax(B.m1[h[h.length-1].p]))}else out.push(null);
+  if(h.length>1){const k=h[h.length-2].p+''+h[h.length-1].p,row=B.m2[k];out.push(row?argmax(row):null)}else out.push(null);
+  if(h.length){const l=h[h.length-1],res=beats(l.p,l.r)?'w':beats(l.r,l.p)?'l':'d';const tab=res==='w'?B.ws:B.ls;// how you change after winning / losing: 0 same, 1 up, 2 down
+    out.push((l.p+argmax(tab))%3)}else out.push(null);
+  return out}
+function robotPick(){const h=S.hist;
+  if(lvl===0){// easy: mostly random, likes to repeat itself
+    if(h.length&&Math.random()<.4)return h[h.length-1].r;return Math.floor(Math.random()*3)}
+  const ex=experts(h);let guess;
+  if(lvl===1){guess=Math.random()<.3?null:ex[0]}
+  else{let bi=-1,bs=-1;ex.forEach((g,i)=>{if(g!==null&&S.score[i]>bs){bs=S.score[i];bi=i}});guess=Math.random()<.08?null:ex[bi]}
+  S.guess=guess;S.exp=ex;
+  return guess===null?Math.floor(Math.random()*3):(guess+1)%3}
+function learn(p){const h=S.hist,ex=S.exp||[];ex.forEach((g,i)=>{S.score[i]=S.score[i]*.85+(g===p?1:0)});
+  B.f=B.f.map((v,i)=>v*.97+(i===p?1:0));
+  if(h.length){const a=h[h.length-1].p;B.m1[a]=B.m1[a].map((v,i)=>v*.95+(i===p?1:0));
+    const l=h[h.length-1],res=beats(l.p,l.r)?'w':beats(l.r,l.p)?'l':'d',ch=(p-l.p+3)%3,tab=res==='w'?B.ws:B.ls;for(let i=0;i<3;i++)tab[i]=tab[i]*.93+(i===ch?1:0)}
+  if(h.length>1){const k=h[h.length-2].p+''+h[h.length-1].p;const row=B.m2[k]||[0,0,0];B.m2[k]=row.map((v,i)=>v*.93+(i===p?1:0))}
+  saveB()}
+/* ---------- match ---------- */
+function names(){return mode==='bot'?['You','Robot']:['Orange','Green']}
+function newMatch(){gen++;S={w:[0,0],hist:[],pick:[null,null],busy:false,over:false,score:[1.2,1,1,1],read:0,guess:null};
+  const n=names();$('n1').textContent=n[0];$('n2').textContent=n[1];$('e1').textContent=mode==='bot'?'🙂':'🟠';$('e2').textContent=mode==='bot'?'🤖':'🟢';
+  $('app').classList.toggle('two',mode==='two');$('hA').textContent='✊';$('hB').textContent='✊';$('hA').className='hand';$('hB').className='hand';
+  $('res').textContent='';$('hist').innerHTML='';mind(mode==='bot'?['Show me what you\'ve got.','Let\'s see your moves.','I\'m watching you…'][lvl]:'Both pick in secret. Go!');ui();lock(false)}
+function mind(t){$('mind').textContent=mode==='bot'?'🤖 '+t:t}
+function ui(){$('s1').textContent=S.w[0];$('s2').textContent=S.w[1]}
+function lock(on){document.querySelectorAll('.pk button').forEach(b=>{b.disabled=on;b.classList.remove('lk')})}
+function choose(who,m){if(!S||S.busy||S.over||S.pick[who]!==null)return;S.pick[who]=m;AP.vib(10);
+  if(mode==='bot'){S.pick[1]=robotPick();go()}
+  else{document.querySelectorAll('#pk'+(who+1)+' button').forEach(b=>{b.classList.add('lk');b.disabled=true});
+    if(S.pick[0]!==null&&S.pick[1]!==null)go();else mind((who===0?'Orange':'Green')+' is ready…')}}
+function go(){S.busy=true;lock(true);const g=gen;let n=0;const words=['Rock…','Paper…','Scissors…','Shoot!'];
+  $('hA').className='hand shake';$('hB').className='hand shake';$('hA').textContent='✊';$('hB').textContent='✊';$('res').textContent='';
+  const tick=()=>{if(g!==gen)return;$('cd').textContent=words[n];AP.tone(n<3?440:660,.07,'square',.06);n++;if(n<4)setTimeout(tick,260);else setTimeout(reveal,180)};tick()}
+function reveal(){const p=S.pick[0],r=S.pick[1];$('cd').textContent='';$('hA').textContent=E[p];$('hB').textContent=E[r];
+  let w=-1;if(beats(p,r))w=0;else if(beats(r,p))w=1;
+  $('hA').className='hand pop'+(w===0?' win':w===1?' lose':'');$('hB').className='hand pop'+(w===1?' win':w===0?' lose':'');
+  const n=names();
+  if(w>=0){S.w[w]++;AP.vib(w===0||mode==='two'?[20,30,20]:40);if(mode==='bot'&&w===1)AP.sfx.bad();else AP.sfx.good()}else AP.tone(330,.12,'triangle',.08);
+  $('res').textContent=w<0?'Draw!':(mode==='bot'?(w===0?'You win the round':'Robot wins the round'):n[w]+' wins the round');
+  $('res').className=w<0?'':w===0?'a':'b';
+  if(mode==='bot'){const read=S.guess===p&&lvl>0;if(read)S.read++;
+    const lines=read?[`I knew you'd pick ${NM[p].toLowerCase()}!`,'Too easy. I can read you.','Predictable!','I saw that coming.']:w===0?['Lucky…','Hmm, I need to think.','You surprised me.','Not bad!']:w===1?['Beep boop. Mine!','Calculated.','Better luck next time.']:['Great minds think alike.','Again!','Same idea!'];
+    mind(lines[Math.floor(Math.random()*lines.length)]);learn(p)}
+  const hi=document.createElement('i');hi.className=w<0?'d':w===0?'a':'b';hi.textContent=E[p]+E[r];$('hist').appendChild(hi);
+  S.hist.push({p,r});S.pick=[null,null];ui();
+  if(S.w[0]>=WIN||S.w[1]>=WIN){S.over=true;setTimeout(finish,900);return}
+  setTimeout(()=>{if(!S.over){S.busy=false;lock(false);if(mode==='two')mind('Both pick in secret. Go!')}},650)}
+function finish(){const a=S.w[0],b=S.w[1],n=names();
+  if(mode==='bot'){if(a>b){AP.sfx.win();AP.confetti(140);$('eT').textContent='🎉 You win!'}else{AP.sfx.lose();$('eT').textContent='🤖 Robot wins'}
+    $('eM').textContent='Match '+a+' – '+b+'. '+(lvl>0?'The robot read your mind '+S.read+' time'+(S.read===1?'':'s')+' out of '+S.hist.length+'.':'')}
+  else{AP.sfx.win();AP.confetti(140);$('eT').textContent=(a>b?'🟠 Orange':'🟢 Green')+' wins!';$('eM').textContent='Match '+a+' – '+b+' in '+S.hist.length+' rounds.'}
+  $('end').classList.add('show')}
+/* ---------- controls ---------- */
+function buttons(id,who){$(id).innerHTML=E.map((e,i)=>'<button data-m="'+i+'"><span>'+e+'</span><small>'+NM[i]+'</small></button>').join('');
+  $(id).querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>choose(who,+b.dataset.m)))}
+buttons('pk1',0);buttons('pk2',1);
+addEventListener('keydown',e=>{const k={'1':0,'2':1,'3':2,r:0,p:1,s:2}[e.key];if(k!==undefined&&mode==='bot'&&!$('menu').classList.contains('show'))choose(0,k)});
+function segs(){[...$('sM').children].forEach((x,i)=>x.classList.toggle('sel',i===(mode==='bot'?0:1)));[...$('sL').children].forEach((x,i)=>x.classList.toggle('sel',i===lvl));$('lv').style.display=mode==='bot'?'':'none'}
+[...$('sM').children].forEach((x,i)=>x.addEventListener('click',()=>{mode=i?'two':'bot';LS.s('rp_mode',mode);segs()}));
+[...$('sL').children].forEach((x,i)=>x.addEventListener('click',()=>{lvl=i;LS.s('rp_lvl',i);segs()}));
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');newMatch()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('chg').addEventListener('click',()=>{$('end').classList.remove('show');$('menu').classList.add('show')});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+segs();
+window.__RP={get S(){return S},choose,robotPick,learn,get B(){return B},beats};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

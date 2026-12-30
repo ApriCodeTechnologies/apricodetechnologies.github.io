@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Penalty Kicks · Apres</title>
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="apres-icon-192.png">
+<link rel="apple-touch-icon" href="apres-apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;box-shadow:0 6px 0 #37341F,var(--shadow);touch-action:none}
+.lab{font-weight:700;font-size:12px;color:var(--mute);text-align:left;margin:2px 4px -6px}
+.board{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.side{display:flex;flex-direction:column;gap:4px;align-items:flex-start;background:#fff;border:2px solid var(--khaki);border-radius:16px;padding:6px 10px;box-shadow:0 3px 0 var(--khaki);min-width:0;flex:1}
+.side.r{align-items:flex-end}
+.side b{font-size:13px;color:var(--olive);white-space:nowrap}.side b em{font-style:normal;font-size:18px;color:var(--apricot-d);margin-left:4px}
+.dots{display:flex;gap:4px;flex-wrap:wrap}.dots i{width:12px;height:12px;border-radius:50%;background:var(--cream2);border:2px solid var(--khaki)}
+.dots i.g{background:var(--sage-d);border-color:var(--sage-d)}.dots i.m{background:#E2614B;border-color:#E2614B}
+#tip{text-align:center;font-size:13px;font-weight:600;color:var(--mute);min-height:20px;margin:-4px 0}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Penalty Kicks</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="board"><div class="side"><b><span id="e1">🙂</span> <span id="n1">You</span><em id="s1">0</em></b><div class="dots" id="d1"></div></div>
+  <div class="side r"><b><span id="e2">🤖</span> <span id="n2">Robot</span><em id="s2">0</em></b><div class="dots" id="d2"></div></div></div>
+  <div id="tip"></div>
+  <div id="bw"><canvas id="cv"></canvas></div>
+<div class="ov show" id="menu"><div class="card"><h2>Penalty Kicks</h2><p><b>Swipe</b> the ball up to shoot: swipe faster to shoot higher, and curve your swipe to bend it. When it's your turn in goal, <b>tap</b> where to dive. 5 kicks each, then sudden death.</p>
+<div class="seg" id="sM"><button>🤖 vs Robot</button><button>👥 2 Players</button></div>
+<div id="lv"><div class="lab">Robot level</div><div class="seg" id="sL" style="margin-top:10px"><button>Easy</button><button>Medium</button><button>Hard</button></div></div>
+<button class="big" id="go">▶ Kick off</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Rematch</button><button class="big alt" id="chg">Change mode</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+const cv=$('cv'),cx=cv.getContext('2d');let W=300,H=500,dpr=1;
+let mode=LS.g('pk_mode','bot')==='two'?'two':'bot',lvl=parseInt(LS.g('pk_lvl','1'),10);if(!(lvl>=0&&lvl<=2))lvl=1;
+// keeper: reaction delay, aim error (share of goal width), chance of a wrong guess. shooter: miss chance, corner love, ball time
+const BOT=[{rd:.36,err:.3,wrong:.3,miss:.2,corner:.35,T:.62,ks:.72},{rd:.3,err:.2,wrong:.2,miss:.11,corner:.6,T:.55,ks:.78},{rd:.24,err:.13,wrong:.13,miss:.06,corner:.8,T:.53,ks:.86}];
+let S=null,gen=0;
+function fit(){const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(340,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr}
+// geometry of the goal and the spot
+const G=()=>({x0:W*.13,x1:W*.87,top:H*.13,line:H*.37}),SPOT=()=>({x:W/2,y:H*.8}),BR=()=>Math.min(W,H)*.048;
+const NAME=()=>mode==='bot'?['You','Robot']:['Orange','Green'];
+function newMatch(){gen++;S={k:[[],[]],turn:0,phase:'aim',t:0,ball:null,keep:null,msg:null,over:false,run:true,drag:null,trail:[],flash:0};
+  const n=NAME();$('n1').textContent=n[0];$('n2').textContent=n[1];$('e1').textContent=mode==='bot'?'🙂':'🟠';$('e2').textContent=mode==='bot'?'🤖':'🟢';ready()}
+function goals(i){return S.k[i].filter(Boolean).length}
+function ui(){$('s1').textContent=goals(0);$('s2').textContent=goals(1);
+  [0,1].forEach(i=>{const d=$('d'+(i+1)),n=Math.max(5,S.k[0].length,S.k[1].length);let h='';for(let j=0;j<n;j++){const v=S.k[i][j];h+='<i class="'+(v===undefined?'':v?'g':'m')+'"></i>'}d.innerHTML=h})}
+// who shoots now: player 0 (bottom / you) on even turns
+function shooter(){return S.turn%2}
+function ready(){const g=G(),sp=SPOT();S.phase='aim';S.t=0;S.ball={x:sp.x,y:sp.y,h:0,s:1,sx:sp.x,sy:sp.y,tx:sp.x,th:0,curve:0,T:.6,res:null,rot:0};
+  S.keep={x:(g.x0+g.x1)/2,h:0,vx:0,vh:0,tx:null,th:0,dive:0,dir:0,go:-1,who:shooter()===0?1:0,spd:(mode==='bot'&&shooter()===0)?BOT[lvl].ks:1.3};S.trail=[];S.drag=null;
+  const sh=shooter(),n=NAME();
+  if(mode==='bot'&&sh===1){S.phase='robot';S.t=0;tip('Robot shoots. Tap where to dive when it kicks!')}
+  else tip(mode==='bot'?'Swipe the ball up to shoot':n[sh]+' shoots: swipe the ball. '+n[1-sh]+' taps the goal to dive.');
+  ui()}
+function tip(t){$('tip').textContent=t}
+/* ---------- input ---------- */
+function loc(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}}
+cv.addEventListener('pointerdown',e=>{if(!S||S.over)return;e.preventDefault();const p=loc(e);
+  const humanKeeps=(mode==='bot'&&shooter()===1)||(mode==='two');
+  if(S.phase==='flight'&&humanKeeps&&S.keep.go<0&&(mode==='bot'||p.y<H*.6)){dive(p.x,G().line-p.y);return}
+  if(S.phase==='aim'&&!(mode==='bot'&&shooter()===1)&&p.y>H*.55){S.drag=[p];try{cv.setPointerCapture(e.pointerId)}catch(x){}}});
+cv.addEventListener('pointermove',e=>{if(!S||!S.drag)return;const p=loc(e);S.drag.push(p);if(S.drag.length>40)S.drag.splice(1,1)});
+function up(e){if(!S||!S.drag)return;const d=S.drag;S.drag=null;const p=loc(e);d.push(p);
+  // use the last ~140 ms of the swipe for speed, the whole swipe for direction and bend
+  const a=d[0],z=d[d.length-1];let k=d.length-1;while(k>0&&z.t-d[k].t<140)k--;const b=d[k];
+  const dy=z.y-a.y,dx=z.x-a.x;if(dy>-28)return;const v=Math.hypot(z.x-b.x,z.y-b.y)/Math.max(16,z.t-b.t);
+  const m=d[Math.floor(d.length/2)],bend=((z.x-m.x)-(m.x-a.x));
+  const sp=SPOT(),g=G(),tx=sp.x+dx/(-dy)*(sp.y-g.line)*.9;
+  shoot(tx,Math.max(0,Math.min(1.45,(v-.3)/1.9)),Math.max(-W*.3,Math.min(W*.3,bend*.9)),.72-.24*Math.min(1,v/2.2))}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{if(S)S.drag=null});
+/* ---------- shooting ---------- */
+// tx: x at the goal line, hf: height as share of the goal (1 = crossbar), curve: sideways bend in px
+function shoot(tx,hf,curve,T){if(S.phase!=='aim'&&S.phase!=='robot')return;const g=G(),b=S.ball;
+  b.tx=tx;b.th=hf*(g.line-g.top);b.curve=curve;b.T=T;S.phase='flight';S.t=0;tip('');
+  AP.tone(160,.08,'square',.12,0,90);AP.vib(12);
+  const kp=S.keep,keeperBot=mode==='bot'&&shooter()===0;
+  if(keeperBot){const L=BOT[lvl],w=g.x1-g.x0;let gx=tx+(Math.random()-.5)*2*L.err*w,gh=b.th+(Math.random()-.5)*L.err*(g.line-g.top);
+    if(Math.random()<L.wrong)gx=(g.x0+g.x1)-gx;kp.ai={at:L.rd,x:gx,h:gh}}}
+function robotShoot(){const L=BOT[lvl],g=G(),w=g.x1-g.x0;let side=Math.random()<.5?-1:1,tx,hf;
+  if(Math.random()<L.corner){tx=(g.x0+g.x1)/2+side*w*(.36+Math.random()*.1);hf=Math.random()<.5?.2+Math.random()*.25:.62+Math.random()*.25}
+  else{tx=(g.x0+g.x1)/2+side*w*Math.random()*.33;hf=.1+Math.random()*.7}
+  if(Math.random()<L.miss){if(Math.random()<.5)hf=1.12+Math.random()*.2;else tx=(g.x0+g.x1)/2+side*w*(.53+Math.random()*.08)}
+  shoot(tx,hf,(Math.random()-.5)*W*.12,L.T)}
+function dive(x,h){const kp=S.keep;if(kp.go>=0)return;const g=G(),w=g.x1-g.x0,cxg=(g.x0+g.x1)/2;
+  kp.tx=Math.max(g.x0-w*.05,Math.min(g.x1+w*.05,x));kp.th=Math.max(0,Math.min(g.line-g.top,h));kp.go=S.t;kp.dir=Math.sign(kp.tx-kp.x)||0;AP.tone(330,.05,'triangle',.06)}
+function keeperReach(){const g=G();return (g.x1-g.x0)*.12}
+function bpos(t){const b=S.ball,g=G(),sp=SPOT(),e=Math.min(1,t);
+  return{x:sp.x+(b.tx-sp.x)*e+b.curve*4*e*(1-e)*.5,gy:sp.y+(g.line-sp.y)*e,h:b.th*Math.pow(e,1.15),s:1-.45*e}}
+function result(){const b=S.ball,g=G(),kp=S.keep,r=BR()*.55,x=b.tx,h=b.th,gh=g.line-g.top;
+  const kx=kp.x,kh=kp.h+gh*.38,dk=Math.hypot(x-kx,h-kh);
+  if(x<g.x0-r||x>g.x1+r)return 'wide';if(h>gh+r)return 'over';
+  if(x<g.x0+r||x>g.x1-r||(h>gh-r&&h<=gh+r))return 'post';
+  if(dk<keeperReach()+r)return 'saved';return 'goal'}
+function settle(res){const sh=shooter(),b=S.ball;b.res=res;S.phase='done';S.t=0;
+  const scored=res==='goal';S.k[sh].push(scored);ui();
+  const myShot=mode==='two'||sh===0;
+  const txt={goal:'GOAL!',saved:'Saved!',post:'Off the post!',over:'Over the bar',wide:'Wide!'}[res];
+  S.msg={t:txt,l:1.3};
+  if(scored){S.flash=.5;S.net=.5;if(mode==='bot'&&sh===1)AP.sfx.bad();else{AP.sfx.good();AP.vib([20,30,40])}}
+  else if(res==='saved'){AP.tone(240,.12,'triangle',.12);if(mode==='bot'&&sh===1){AP.sfx.good();AP.vib(30)}}
+  else AP.tone(200,.15,'sawtooth',.06,0,120);
+  if(decided()){S.phase='end';setTimeout(finishMatch,1100)}}
+function decided(){const a=S.k[0].length,b=S.k[1].length,ga=goals(0),gb=goals(1);
+  if(a<=5&&b<=5){const la=5-a,lb=5-b;if(ga+la<gb||gb+lb<ga)return true;if(a===5&&b===5)return ga!==gb;return false}
+  return a===b&&ga!==gb}
+function finishMatch(){const g=gen;if(!S||g!==gen)return;S.over=true;S.run=false;const ga=goals(0),gb=goals(1),n=NAME();
+  if(mode==='bot'){if(ga>gb){AP.sfx.win();AP.confetti(140);$('eT').textContent='🎉 You win!'}else{AP.sfx.lose();$('eT').textContent='🤖 Robot wins'}}
+  else{AP.sfx.win();AP.confetti(140);$('eT').textContent=(ga>gb?'🟠 Orange':'🟢 Green')+' wins!'}
+  $('eM').textContent='Shootout '+ga+' – '+gb+(S.k[0].length>5?' after sudden death.':'.');$('end').classList.add('show')}
+/* ---------- update ---------- */
+function step(dt){S.t+=dt;S.flash=Math.max(0,S.flash-dt);if(S.net)S.net=Math.max(0,S.net-dt);if(S.msg)S.msg.l-=dt;
+  const kp=S.keep,g=G(),gh=g.line-g.top;
+  if(S.phase==='robot'&&S.t>1.05)robotShoot();
+  if(S.phase==='flight'){const b=S.ball,e=S.t/b.T;
+    if(kp.ai&&kp.go<0&&S.t>=kp.ai.at)dive(kp.ai.x,kp.ai.h);
+    const p=bpos(e);b.x=p.x;b.y=p.gy-p.h;b.s=p.s;b.rot+=dt*14;S.trail.push({x:b.x,y:b.y,s:b.s});if(S.trail.length>8)S.trail.shift();
+    if(e>=1)settle(result())}
+  // keeper moves towards the dive spot; can't go further than a full dive
+  if(kp.go>=0&&kp.tx!==null){const sp=(g.x1-g.x0)*kp.spd*dt,dx=kp.tx-kp.x,dh=kp.th-gh*.38-kp.h,d=Math.hypot(dx,dh);
+    if(d>sp){kp.x+=dx/d*sp;kp.h+=dh/d*sp}else{kp.x+=dx;kp.h+=dh}kp.h=Math.max(0,Math.min(gh*.62,kp.h));kp.dive=Math.min(1,kp.dive+dt*5)}
+  if(S.phase==='done'){const b=S.ball;
+    if(b.res==='saved'||b.res==='post'){b.y+=dt*H*.5;b.x+=(b.x<W/2?-1:1)*dt*W*.4;b.s=Math.max(.45,b.s)}
+    else if(b.res==='goal'){b.y=Math.min(g.line-b.s*BR(),b.y+dt*H*.2)}
+    else{b.y-=dt*H*.25;b.s*=1-dt*.6}
+    if(S.t>1.3){S.turn++;ready()}}
+}
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)}
+function draw(){cx.setTransform(dpr,0,0,dpr,0,0);const g=G(),sp=SPOT(),gh=g.line-g.top;
+  // stands with a little crowd
+  cx.fillStyle='#545032';cx.fillRect(0,0,W,g.top+gh*.35);
+  const cols=['#F79A6B','#FFD587','#A8C08A','#FEF9D6','#FFB39A','#E07A48'];
+  for(let r=0;r<4;r++)for(let i=0;i<W/13;i++){const bob=S&&S.flash>0?Math.sin(i*1.7+S.flash*30)*3:0;cx.fillStyle=cols[(i*7+r*3)%cols.length];cx.beginPath();cx.arc(6+i*13+(r%2)*6,8+r*11+bob,4.2,0,7);cx.fill()}
+  // grass stripes
+  const top=g.top+gh*.35;for(let i=0;i<10;i++){cx.fillStyle=i%2?'#8DB36B':'#97BC74';const y0=top+(H-top)*i/10;cx.fillRect(0,y0,W,(H-top)/10+1)}
+  // box lines
+  cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,g.line);cx.lineTo(W,g.line);cx.stroke();
+  cx.beginPath();cx.moveTo(W*.04,g.line);cx.lineTo(-W*.06,H*.66);cx.moveTo(W*.96,g.line);cx.lineTo(W*1.06,H*.66);cx.moveTo(-W*.06,H*.66);cx.lineTo(W*1.06,H*.66);cx.stroke();
+  cx.fillStyle='#fff';cx.beginPath();cx.ellipse(sp.x,sp.y+BR()*.9,6,3,0,0,7);cx.fill();
+  // net
+  const nb=S&&S.net?Math.sin(S.net*25)*S.net*6:0;
+  cx.fillStyle='rgba(55,52,31,.28)';cx.fillRect(g.x0,g.top,g.x1-g.x0,gh);
+  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;
+  for(let x=g.x0;x<=g.x1;x+=11){cx.beginPath();cx.moveTo(x,g.top);cx.lineTo(x+nb,g.line);cx.stroke()}
+  for(let y=g.top;y<=g.line;y+=11){cx.beginPath();cx.moveTo(g.x0,y+nb*.5);cx.lineTo(g.x1,y+nb*.5);cx.stroke()}
+  // posts
+  cx.strokeStyle='#fff';cx.lineWidth=7;cx.lineCap='round';cx.beginPath();cx.moveTo(g.x0,g.line);cx.lineTo(g.x0,g.top);cx.lineTo(g.x1,g.top);cx.lineTo(g.x1,g.line);cx.stroke();
+  if(!S)return;
+  const b=S.ball,inFront=!(S.phase==='done'&&b.res==='goal');
+  if(!inFront)ball();keeper();if(inFront)ball();
+  // aim line while dragging
+  if(S.drag&&S.drag.length>1){const a=S.drag[0],z=S.drag[S.drag.length-1];cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=3;cx.setLineDash([6,8]);cx.beginPath();cx.moveTo(sp.x,sp.y);cx.lineTo(sp.x+(z.x-a.x)*1.6,sp.y+(z.y-a.y)*1.6);cx.stroke();cx.setLineDash([])}
+  // waiting hint: a pulsing ring around the ball
+  if(S.phase==='aim'&&!S.drag){const p=(performance.now()/900)%1;cx.strokeStyle='rgba(255,255,255,'+(1-p)+')';cx.lineWidth=3;cx.beginPath();cx.arc(sp.x,sp.y,BR()*(1.2+p*.9),0,7);cx.stroke()}
+  if(S.phase==='robot'){const n=Math.ceil(1.05-S.t);cx.font='800 '+Math.round(W*.09)+'px Poppins,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='rgba(255,255,255,.85)';cx.fillText(n>0?'Get ready…':'',W/2,H*.55)}
+  if(S.flash>0){cx.fillStyle='rgba(255,213,135,'+S.flash*.5+')';cx.fillRect(0,0,W,H)}
+  if(S.msg&&S.msg.l>0){cx.save();cx.globalAlpha=Math.min(1,S.msg.l*2);cx.font='800 '+Math.round(Math.min(W*.11,44))+'px Poppins,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=7;cx.strokeStyle='#545032';cx.strokeText(S.msg.t,W/2,H*.55);cx.fillStyle='#fff';cx.fillText(S.msg.t,W/2,H*.55);cx.restore()}
+}
+function ball(){const b=S.ball,r=BR()*b.s;const g=G(),sp=SPOT();
+  const e=S.phase==='flight'?Math.min(1,S.t/b.T):S.phase==='done'?1:0,gy=sp.y+(g.line-sp.y)*e;
+  cx.fillStyle='rgba(40,38,20,.25)';cx.beginPath();cx.ellipse(b.x,Math.max(b.y+r*.8,gy+r*.6),r*.9,r*.35,0,0,7);cx.fill();
+  S.trail.forEach((t,i)=>{cx.fillStyle='rgba(255,255,255,'+(i/S.trail.length*.25)+')';cx.beginPath();cx.arc(t.x,t.y,BR()*t.s*.8,0,7);cx.fill()});
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(b.x,b.y,r,0,7);cx.fill();cx.strokeStyle='#545032';cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle='#545032';for(let i=0;i<5;i++){const a=b.rot+i*1.2566;cx.beginPath();cx.arc(b.x+Math.cos(a)*r*.55,b.y+Math.sin(a)*r*.55,r*.2,0,7);cx.fill()}
+  cx.beginPath();cx.arc(b.x,b.y,r*.24,0,7);cx.fill()}
+function keeper(){const kp=S.keep,g=G(),gh=g.line-g.top,u=gh*.2;
+  const bot=mode==='bot'?kp.who===1:false,c1=mode==='bot'?(bot?'#6F8B55':'#E07A48'):(kp.who===1?'#6F8B55':'#E07A48'),c2=c1==='#6F8B55'?'#A8C08A':'#F79A6B';
+  const by=g.line-kp.h,ang=kp.dir*kp.dive*1.15,idle=S.phase==='aim'||S.phase==='robot'?Math.sin(performance.now()/180)*u*.12:0;
+  cx.save();cx.translate(kp.x+idle,by-u*1.6);cx.rotate(ang);
+  // legs
+  cx.strokeStyle='#37341F';cx.lineWidth=u*.32;cx.lineCap='round';cx.beginPath();cx.moveTo(-u*.25,u*.9);cx.lineTo(-u*.45,u*1.6);cx.moveTo(u*.25,u*.9);cx.lineTo(u*.45,u*1.6);cx.stroke();
+  // arms reach up and out
+  const arm=kp.dive>0?1:.55;cx.strokeStyle=c2;cx.lineWidth=u*.3;cx.beginPath();cx.moveTo(-u*.45,-u*.2);cx.lineTo(-u*1.25*arm-u*.2,-u*(.6+.5*arm));cx.moveTo(u*.45,-u*.2);cx.lineTo(u*1.25*arm+u*.2,-u*(.6+.5*arm));cx.stroke();
+  cx.fillStyle='#FFD587';[-1,1].forEach(s=>{cx.beginPath();cx.arc(s*(u*1.25*arm+u*.2),-u*(.6+.5*arm),u*.24,0,7);cx.fill()});
+  // body and head
+  cx.fillStyle=c1;rr(-u*.55,-u*.5,u*1.1,u*1.45,u*.35);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 '+Math.round(u*.6)+'px Poppins,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('1',0,u*.2);
+  if(bot&&mode==='bot'){cx.fillStyle='#C9CFC0';rr(-u*.42,-u*1.35,u*.84,u*.78,u*.2);cx.fill();cx.fillStyle='#37341F';cx.fillRect(-u*.26,-u*1.08,u*.16,u*.16);cx.fillRect(u*.1,-u*1.08,u*.16,u*.16)}
+  else{cx.fillStyle='#F4D5B5';cx.beginPath();cx.arc(0,-u*.95,u*.42,0,7);cx.fill();cx.fillStyle='#37341F';cx.beginPath();cx.arc(-u*.14,-u*.98,u*.06,0,7);cx.arc(u*.14,-u*.98,u*.06,0,7);cx.fill()}
+  cx.restore()}
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(S){if(S.run&&!S.over&&dt>0)step(dt);draw()}else draw();requestAnimationFrame(loop)}
+function segs(){[...$('sM').children].forEach((x,i)=>x.classList.toggle('sel',i===(mode==='bot'?0:1)));[...$('sL').children].forEach((x,i)=>x.classList.toggle('sel',i===lvl));$('lv').style.display=mode==='bot'?'':'none'}
+[...$('sM').children].forEach((x,i)=>x.addEventListener('click',()=>{mode=i?'two':'bot';LS.s('pk_mode',mode);segs()}));
+[...$('sL').children].forEach((x,i)=>x.addEventListener('click',()=>{lvl=i;LS.s('pk_lvl',i);segs()}));
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');fit();newMatch()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('chg').addEventListener('click',()=>{$('end').classList.remove('show');$('menu').classList.add('show')});
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+document.addEventListener('visibilitychange',()=>{if(S&&!S.over)S.run=!document.hidden});
+addEventListener('resize',fit);
+segs();fit();requestAnimationFrame(loop);
+window.__PK={get S(){return S},step,shoot,dive,G,SPOT,result};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

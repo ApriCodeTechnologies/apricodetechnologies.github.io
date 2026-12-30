@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pizza Chef · Apres</title>
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="apres-icon-192.png">
+<link rel="apple-touch-icon" href="apres-apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+[hidden]{display:none!important}
+#shop{display:flex;gap:10px;align-items:stretch}
+#cust{flex:0 0 38%;background:#FFFDF2;border:2px solid var(--khaki);border-radius:22px;box-shadow:0 4px 0 var(--khaki);padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;overflow:hidden}
+#cuw{font-size:56px;line-height:1;transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .3s}#cuw.out{transform:translateX(-140%);opacity:0}#cuw.in{animation:cin .4s cubic-bezier(.3,1.4,.5,1)}
+@keyframes cin{0%{transform:translateX(140%)}100%{transform:none}}
+#vip{position:absolute;top:6px;left:6px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#C99A2E,#F5B83D);padding:2px 7px;border-radius:99px}
+.bar{width:100%;height:9px;border-radius:99px;background:var(--cream2);overflow:hidden;border:1.5px solid var(--khaki)}
+#pb{height:100%;width:100%;background:var(--sage-d);border-radius:99px;transition:background .3s}#pb.mid{background:#F5B83D}#pb.low{background:#E2614B}
+#say{position:absolute;left:6px;right:6px;bottom:22px;font-size:12px;font-weight:700;text-align:center;padding:6px;border-radius:12px;background:#fff;border:1.5px solid var(--khaki);opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+#say.show{opacity:1;transform:none}#say.good{color:var(--sage-d)}#say.bad{color:#C2412D}
+#tkw{flex:1;background:#fff;border-radius:6px 6px 18px 18px;box-shadow:0 4px 12px rgba(84,80,50,.14);padding:10px 12px;position:relative;border-top:6px solid var(--apricot);min-height:120px}
+#tkw h3{margin:0 0 4px;font-size:12px;letter-spacing:.08em;color:var(--mute);font-weight:800}
+#tk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+#tk li{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--olive)}#tk li span{width:22px;text-align:center}
+#tk li b{margin-left:auto;font-weight:800}#tk li.ok{color:var(--sage-d)}#tk li.ok::after{content:"✓";font-weight:800;margin-left:4px}#tk li.bad{color:#C2412D}
+#board{flex:1;min-height:0;display:grid;place-items:center;position:relative;background:repeating-linear-gradient(90deg,#F3E9DF 0 26px,#EEE1D2 26px 52px);border-radius:24px;border:2px solid var(--khaki);overflow:hidden}
+#pz{width:min(62vw,36vh,270px);aspect-ratio:1;position:relative;isolation:isolate;transition:transform .45s cubic-bezier(.5,0,.5,1),filter .4s}
+#pz.bake{transform:translateY(-30%) scale(.6);filter:brightness(.6) sepia(.6)}#pz.baked{filter:saturate(1.15) brightness(.97)}
+#pz::before{content:"";position:absolute;inset:-8%;border-radius:50%;background:radial-gradient(circle,#D9A66E 0 88%,#C48D55 90%);box-shadow:0 10px 0 #A8743F,0 16px 24px rgba(84,60,20,.25);z-index:-1}
+#pz::after{content:"";position:absolute;left:50%;bottom:-30%;width:16%;height:24%;transform:translateX(-50%);background:#C48D55;border-radius:0 0 12px 12px;z-index:-2}
+.dough{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#F9DFAE 0 70%,#E9BE7C 72%,#D9A35E 100%);box-shadow:0 8px 18px rgba(84,60,20,.3)}
+.baked #pz::before{content:"";position:absolute;inset:-8%;border-radius:50%;background:radial-gradient(circle,#D9A66E 0 88%,#C48D55 90%);box-shadow:0 10px 0 #A8743F,0 16px 24px rgba(84,60,20,.25);z-index:-1}
+#pz::after{content:"";position:absolute;left:50%;bottom:-30%;width:16%;height:24%;transform:translateX(-50%);background:#C48D55;border-radius:0 0 12px 12px;z-index:-2}
+.dough{background:radial-gradient(circle,#F6D29A 0 70%,#D9A35E 72%,#B97A3B 100%)}
+.sauce{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 40% 40%,#E9583F,#C9352A);animation:spr .35s ease-out}
+.cheese{position:absolute;inset:11%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#FFF1A8 0 12%,transparent 13%),radial-gradient(circle at 65% 40%,#FFF1A8 0 10%,transparent 11%),radial-gradient(circle at 45% 70%,#FFF1A8 0 12%,transparent 13%),radial-gradient(circle,#FFD45C 0 60%,rgba(255,212,92,.85) 75%,rgba(255,212,92,0) 78%);animation:spr .35s ease-out}
+@keyframes spr{0%{transform:scale(.3);opacity:.3}100%{transform:none;opacity:1}}
+.tp{position:absolute;font-size:min(9vw,34px);transform:translate(-50%,-50%) rotate(var(--r));animation:drop .28s cubic-bezier(.3,1.5,.5,1);cursor:pointer;line-height:1}
+@keyframes drop{0%{transform:translate(-50%,-140%) scale(1.6) rotate(var(--r));opacity:0}100%{transform:translate(-50%,-50%) rotate(var(--r))}}
+.pepi{display:inline-block;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7A1F15 0 9%,transparent 10%),radial-gradient(circle at 62% 58%,#7A1F15 0 8%,transparent 9%),radial-gradient(circle at 40% 70%,#7A1F15 0 7%,transparent 8%),radial-gradient(circle,#C9352A 0 66%,#A82A20 70%);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.tp.pepi{width:min(9vw,34px);height:min(9vw,34px)}.pepi.sm{width:16px;height:16px}
+#tst{position:absolute;top:10px;left:50%;transform:translate(-50%,-10px);background:var(--olive);color:var(--cream);font-weight:700;font-size:13px;padding:7px 14px;border-radius:99px;opacity:0;pointer-events:none;white-space:nowrap}
+#tst.show{animation:tst 2.2s ease forwards}@keyframes tst{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.grid button{font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px 5px;border-radius:14px;border:2px solid var(--khaki);background:#fff;box-shadow:0 3px 0 var(--khaki);cursor:pointer;color:var(--olive);min-height:56px;transition:transform .08s,box-shadow .08s}
+.grid button span{font-size:24px;line-height:1.1}.grid button .pepi{width:24px;height:24px}.grid button small{font-size:10px;font-weight:700;white-space:nowrap}
+.grid button:active{transform:translateY(3px);box-shadow:0 0 0 var(--khaki)}
+#tops{display:contents}
+.act{display:flex;gap:8px}.act .big{margin:0}#clr{flex:0 0 32%}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Pizza Chef</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx" id="lv">❤️❤️❤️</span><span class="chipx">🍕 <b id="sv">0</b></span><span class="chipx">🪙 <b id="sc">0</b></span><span class="chipx">🏆 <b id="bs">0</b></span></div>
+  <div id="shop"><div id="cust"><span id="vip" hidden>VIP</span><div id="cuw"><span id="cu">🧑</span></div><div class="bar"><div id="pb"></div></div><div id="say"></div></div>
+    <div id="tkw"><h3>ORDER</h3><ul id="tk"></ul></div></div>
+  <div id="board"><div id="pz"></div><div id="tst"></div></div>
+  <div class="grid"><button id="sauceB"><span>🍅</span><small>Sauce</small></button><button id="cheeseB"><span>🧀</span><small>Cheese</small></button><div id="tops"></div></div>
+  <div class="act"><button class="big alt sm" id="clr">🗑️ Clear</button><button class="big sm" id="bake">🔥 Bake &amp; serve</button></div>
+<div class="ov show" id="menu"><div class="card"><h2>Pizza Chef</h2><p>Make each pizza exactly as the customer orders: sauce, cheese and the right number of every topping. Then <b>bake &amp; serve</b>! Fast pizzas earn bigger tips. Tap a topping on the pizza to take it off. 3 wrong or late pizzas and the kitchen closes.</p>
+<button class="big" id="go">▶ Open the kitchen</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+// toppings: id, emoji (null = drawn), name, unlock after N pizzas
+const TOP=[['pep',null,'Pepperoni',0],['mush','🍄','Mushroom',0],['olive','🫒','Olive',3],['pep2','🫑','Pepper',6],['basil','🌿','Basil',9],['pine','🍍','Pineapple',13],['onion','🧅','Onion',17],['corn','🌽','Corn',21]];
+const FACES=['🧑','👩','👨','👧','👦','👵','👴','🧔','👩‍🦰','👱‍♀️','🧑‍🦱','👨‍🦳'];
+let S=null,gen=0,best=parseInt(LS.g('pz_best','0'),10)||0;
+function avail(){return TOP.filter(t=>t[3]<=S.served)}
+function newGame(){gen++;S={lives:3,served:0,sc:0,combo:0,order:null,pz:null,t:0,max:1,over:false,busy:false,known:0};S.known=avail().length;
+  buildButtons();ui();nextCustomer()}
+function ui(){$('lv').textContent='❤️'.repeat(S.lives)+'🤍'.repeat(3-S.lives);$('sv').textContent=S.served;$('sc').textContent=S.sc;$('bs').textContent=Math.max(best,S.sc)}
+function buildButtons(){const a=avail();$('tops').innerHTML=a.map(t=>'<button data-t="'+t[0]+'">'+(t[1]?'<span>'+t[1]+'</span>':'<span class="pepi"></span>')+'<small>'+t[2]+'</small></button>').join('');
+  $('tops').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>add(b.dataset.t)))}
+function rnd(n){return Math.floor(Math.random()*n)}
+function nextCustomer(){const g=gen,a=avail(),lvl=S.served;
+  const kinds=Math.min(a.length,1+(lvl>=4?1:0)+(lvl>=12?1:0)+(lvl>=22&&Math.random()<.5?1:0));
+  const pool=a.slice().sort(()=>Math.random()-.5).slice(0,kinds),top={};let items=0;
+  pool.forEach(t=>{const n=1+rnd(Math.min(4,2+Math.floor(lvl/6)));top[t[0]]=n;items+=n});
+  const noCheese=lvl>=8&&Math.random()<.15,noSauce=lvl>=14&&Math.random()<.1&&!noCheese;
+  const vip=lvl>=5&&Math.random()<.12;
+  S.order={sauce:!noSauce,cheese:!noCheese,top,vip,face:vip?(Math.random()<.5?'👸':'🤴'):FACES[rnd(FACES.length)]};
+  S.max=Math.max(9,20-lvl*.35)+items*1.3;if(vip)S.max*=.8;S.t=S.max;
+  S.pz={sauce:false,cheese:false,top:{},els:[]};$('pz').innerHTML='<div class="dough"></div>';$('pz').className='';
+  $('cu').textContent=S.order.face;$('cuw').className='in';$('vip').hidden=!vip;
+  ticket();S.busy=false;$('bake').disabled=false;$('clr').disabled=false;
+  if(avail().length>S.known){const nt=avail()[avail().length-1];S.known=avail().length;buildButtons();toast('New topping: '+(nt[1]||'🔴')+' '+nt[2]+'!')}}
+function toast(t){const d=$('tst');d.textContent=t;d.className='';void d.offsetWidth;d.className='show'}
+function ticket(){const o=S.order,p=S.pz;let h='';
+  const line=(ic,txt,ok,bad)=>'<li class="'+(bad?'bad':ok?'ok':'')+'"><span>'+ic+'</span>'+txt+'</li>';
+  h+=o.sauce?line('🍅','Tomato sauce',p.sauce):line('🚫','No sauce',!p.sauce,p.sauce);
+  h+=o.cheese?line('🧀','Cheese',p.cheese):line('🚫','No cheese',!p.cheese,p.cheese);
+  for(const k in o.top){const t=TOP.find(x=>x[0]===k),have=p.top[k]||0;h+=line(t[1]||'<i class="pepi sm"></i>',t[2]+' <b>'+have+'/'+o.top[k]+'</b>',have===o.top[k],have>o.top[k])}
+  for(const k in p.top)if(!o.top[k]&&p.top[k]){const t=TOP.find(x=>x[0]===k);h+=line(t[1]||'<i class="pepi sm"></i>','No '+t[2].toLowerCase()+'! <b>'+p.top[k]+'</b>',false,true)}
+  $('tk').innerHTML=h}
+function add(k){if(!S||S.busy||S.over)return;const p=S.pz,pz=$('pz');
+  if(k==='sauce'){if(p.sauce)return;p.sauce=true;const d=document.createElement('div');d.className='sauce';pz.insertBefore(d,pz.children[1]||null);AP.tone(260,.08,'sine',.08,0,200)}
+  else if(k==='cheese'){if(p.cheese)return;p.cheese=true;const d=document.createElement('div');d.className='cheese';const ref=pz.querySelector('.tp');pz.insertBefore(d,ref);AP.tone(520,.06,'triangle',.06)}
+  else{const t=TOP.find(x=>x[0]===k);if(!t)return;p.top[k]=(p.top[k]||0)+1;
+    // find a free spot on the pizza
+    let x=50,y=50,bestD=-1;for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*33,cx=50+Math.cos(a)*r,cy=50+Math.sin(a)*r;let dmin=99;p.els.forEach(e=>{dmin=Math.min(dmin,Math.hypot(e.x-cx,e.y-cy))});if(dmin>bestD){bestD=dmin;x=cx;y=cy}if(dmin>14)break}
+    const d=document.createElement('span');d.className='tp'+(t[1]?'':' pepi');d.textContent=t[1]||'';d.style.left=x+'%';d.style.top=y+'%';d.style.setProperty('--r',(Math.random()*60-30)+'deg');
+    const el={k,x,y,d};p.els.push(el);d.addEventListener('click',e=>{e.stopPropagation();if(S.busy)return;p.top[k]--;p.els.splice(p.els.indexOf(el),1);d.remove();AP.tone(200,.05,'triangle',.05);ticket()});pz.appendChild(d);AP.tone(420+Math.random()*120,.05,'triangle',.06)}
+  AP.vib(6);ticket()}
+function clearPizza(){if(!S||S.busy)return;S.pz={sauce:false,cheese:false,top:{},els:[]};$('pz').innerHTML='<div class="dough"></div>';ticket();AP.tone(180,.08,'sawtooth',.05)}
+function match(){const o=S.order,p=S.pz;if(o.sauce!==p.sauce||o.cheese!==p.cheese)return false;
+  const ks=new Set([...Object.keys(o.top),...Object.keys(p.top)]);for(const k of ks)if((o.top[k]||0)!==(p.top[k]||0))return false;return true}
+function bake(){if(!S||S.busy||S.over)return;S.busy=true;$('bake').disabled=true;$('clr').disabled=true;const g=gen;
+  $('pz').className='bake';AP.tone(140,.5,'sawtooth',.04,0,110);
+  setTimeout(()=>{if(g!==gen)return;$('pz').className='baked';const ok=match();
+    if(ok){S.served++;S.combo++;const tip=Math.round(10*S.t/S.max),c=S.combo>=3?2:1;let pts=(10+tip)*c*(S.order.vip?2:1);S.sc+=pts;
+      $('cu').textContent=S.order.vip?'🥰':'😋';say('+'+pts+(tip>=7?' · super fast!':'')+(c>1?' · combo x2':'')+(S.order.vip?' · royal tip!':''),'good');AP.sfx.good();AP.vib([15,20,15]);if(S.combo===3)toast('🔥 Combo! Double coins');if(S.order.vip)AP.confetti(60)}
+    else{S.combo=0;S.lives--;$('cu').textContent='😠';say("That's not what I ordered!",'bad');AP.sfx.bad();AP.vib(60)}
+    ui();leave(ok)},650)}
+function say(t,c){const b=$('say');b.textContent=t;b.className=c+' show'}
+function leave(ok){const g=gen;setTimeout(()=>{if(g!==gen)return;$('say').className='';$('cuw').className='out';
+  if(S.lives<=0)return end();setTimeout(()=>{if(g===gen&&!S.over)nextCustomer()},380)},ok?900:1200)}
+function end(){S.over=true;S.busy=true;if(S.sc>best){best=S.sc;LS.s('pz_best',best)}ui();const nb=S.sc>=best&&S.sc>0;
+  if(nb){AP.sfx.win();AP.confetti(120)}else AP.sfx.lose();
+  $('eT').textContent=nb?'🏆 New best!':'🍕 Kitchen closed!';$('eM').textContent='Score '+S.sc+' · '+S.served+' pizza'+(S.served===1?'':'s')+' served. Best '+best+'.';$('end').classList.add('show')}
+// patience
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(S&&!S.over&&!S.busy&&!document.hidden&&!$('menu').classList.contains('show')){S.t-=dt;const k=Math.max(0,S.t/S.max);
+    $('pb').style.width=(k*100)+'%';$('pb').className=k>.5?'':k>.25?'mid':'low';
+    if(k<.25&&$('cu').textContent!=='😤'&&!S.order.vip)$('cu').textContent='😤';
+    if(S.t<=0){S.busy=true;S.combo=0;S.lives--;$('cu').textContent='😡';say('Too slow! I\'m leaving.','bad');AP.sfx.bad();ui();leave(false)}}
+  requestAnimationFrame(loop)}
+$('sauceB').addEventListener('click',()=>add('sauce'));$('cheeseB').addEventListener('click',()=>add('cheese'));
+$('bake').addEventListener('click',bake);$('clr').addEventListener('click',clearPizza);
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');newGame()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+$('bs').textContent=best;requestAnimationFrame(loop);
+window.__PZ={get S(){return S},add,bake,match,clearPizza};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
