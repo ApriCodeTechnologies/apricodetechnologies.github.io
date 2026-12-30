@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Basketball Shots · Apres</title>
+<meta name="theme-color" content="#FEF9D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="apres-icon-192.png">
+<link rel="apple-touch-icon" href="apres-apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{min-height:100vh;min-height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+#bw{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;box-shadow:0 6px 0 #37341F,var(--shadow);touch-action:none}
+#fire{color:#E07A48}
+[hidden]{display:none!important}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="ib" href="./" aria-label="Home">🏠</a>
+    <h1>Basketball Shots</h1>
+    <button class="ib" id="rs" aria-label="Restart">↻</button>
+    <button class="ib" id="snd" aria-label="Sound">🔊</button>
+  </div>
+  <div class="stats"><span class="chipx">⏱️ <b id="tm">45</b></span><span class="chipx">🏀 <b id="sc">0</b></span><span class="chipx" id="fire" hidden>🔥 x2</span><span class="chipx">🏆 <b id="bs">0</b></span></div>
+  <div id="bw"><canvas id="cv"></canvas></div>
+<div class="ov show" id="menu"><div class="card"><h2>Basketball Shots</h2><p><b>Swipe up</b> from the ball to shoot. Swipe towards the hoop: a longer swipe throws higher. A basket is 2 points, a clean swish is 3. Make 3 in a row to go <b>on fire</b> for double points. A swish adds a second, and after 5 baskets the hoop starts to move!</p>
+<button class="big" id="go">▶ Play</button><a class="lnk" href="./">← Back to Apres</a></div></div>
+<div class="ov" id="end"><div class="card"><h2 id="eT"></h2><p id="eM"></p><button class="big" id="again">Play again</button><a class="lnk" href="./">← Apres</a></div></div>
+
+</div>
+<script src="fx.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function snd(){$('snd').textContent=AP.muted()?'🔇':'🔊'}
+$('snd').addEventListener('click',()=>{AP.setMuted(!AP.muted());snd()});snd();AP.autoTap();
+const cv=$('cv'),cx=cv.getContext('2d');let W=300,H=500,dpr=1;
+let S=null,gen=0,best=parseInt(LS.g('bk_best','0'),10)||0;
+const TIME=45,T=.85; // seconds per game · flight time from your hand to the hoop
+function fit(){const r=cv.getBoundingClientRect();W=Math.max(240,r.width);H=Math.max(360,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr}
+/* ---------- court geometry (all in screen px) ---------- */
+const R0=()=>Math.min(W*.13,H*.078),Y0=()=>H*.83,RY=()=>H*.375,G=()=>H*3.3,R1=()=>R0()*.56;
+const RIM=()=>R1()*1.72,RC=()=>Math.max(2.5,R0()*.07);
+const BOARD=()=>{const w=Math.min(W*.86,RIM()*5.6);return{x0:S.hx-w/2,x1:S.hx+w/2,top:RY()-H*.27,bot:RY()+H*.03}};
+const FLOOR=()=>H*.63; // far edge of the floor (at the hoop)
+const SC=z=>1-.44*Math.min(1.25,z);
+function newGame(){gen++;S={t:TIME,sc:0,run:true,over:false,ball:null,old:[],hx:W/2,ph:0,made:0,streak:0,shots:0,msg:null,pops:[],drag:null,net:0,shake:0,trail:[],flash:0,ready:0};spawn();ui()}
+function spawn(){S.ball={x:W/2,y:Y0(),z:0,vx:0,vy:0,t:0,st:'ready',touch:0,rot:0,pop:0};S.trail=[]}
+function ui(){$('sc').textContent=S.sc;$('tm').textContent=Math.max(0,Math.ceil(S.t));$('bs').textContent=Math.max(best,S.sc)}
+/* ---------- input: swipe up anywhere in the lower half ---------- */
+function loc(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()}}
+cv.addEventListener('pointerdown',e=>{if(!S||S.over||S.ball.st!=='ready')return;e.preventDefault();const p=loc(e);if(p.y<H*.45)return;S.drag=[p];try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+cv.addEventListener('pointermove',e=>{if(S&&S.drag){S.drag.push(loc(e));if(S.drag.length>40)S.drag.splice(1,1)}});
+function up(e){if(!S||!S.drag)return;const d=S.drag;S.drag=null;d.push(loc(e));const a=d[0],z=d[d.length-1],dy=z.y-a.y,dx=z.x-a.x;if(dy>-24)return;
+  throwBall(dx/(-dy),(-dy)/(H*.28))}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{if(S)S.drag=null});
+// slope: how far sideways per swipe up (aims along the swipe line), pw: swipe length (1 = a perfect shot)
+function throwBall(slope,pw){const b=S.ball;if(b.st!=='ready')return;pw=Math.max(.3,Math.min(1.7,pw));
+  const g=G(),y0=Y0(),ry=RY(),sweet=(y0-ry+g*T*T/2)/T;
+  const tx=b.x+slope*(y0-ry);b.vx=(tx-b.x)/T;b.vy=-sweet*(.6+.4*(pw+.2));b.st='fly';b.t=0;b.touch=0;S.shots++;S.trail=[];
+  AP.tone(380,.07,'triangle',.07,0,640);AP.vib(10)}
+function pop(t,x,y,c){S.pops.push({t,x,y,c:c||'#545032',l:1})}
+/* ---------- update ---------- */
+function stepBall(b,dt,main){const g=G(),ry=RY(),r=R1(),rim=RIM(),rc=RC();b.t+=dt;b.rot+=dt*(b.vx>0?7:-7);
+  const n=5,h=dt/n;for(let k=0;k<n;k++){
+    const py=b.y;b.vy+=g*h;b.x+=b.vx*h;b.y+=b.vy*h;
+    if(b.st==='fly'){b.z=Math.min(1,b.t/T);
+      if(b.t>=T){const bd=BOARD();b.z=1;
+        if(b.y>ry+r*.15){b.st='short';if(main)miss('Short!')}                                     // still below the rim: it falls in front
+        else if(b.y<bd.top+r*.2||b.x<bd.x0-r*.3||b.x>bd.x1+r*.3){b.st='behind';if(main)miss(b.y<bd.top?'Too strong!':'Missed')} // over or beside the board
+        else{b.st='plane';if(b.vy<0){b.vy*=.22;b.vx*=.6;b.touch=1;S.shake=.12;AP.tone(140,.07,'square',.08)}}}}   // off the backboard
+    if(b.st==='behind')b.z=Math.min(1.25,b.z+h*.6);
+    if(b.st==='plane'||b.st==='in'){
+      // the two ends of the rim
+      [S.hx-rim,S.hx+rim].forEach(px=>{const dx=b.x-px,dy=b.y-ry,d=Math.hypot(dx,dy),mn=r+rc;if(d<mn&&d>0){const nx=dx/d,ny=dy/d;b.x=px+nx*mn;b.y=ry+ny*mn;const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.5*vn*nx;b.vy-=1.5*vn*ny;b.touch=1;AP.tone(560,.04,'square',.05)}}});
+      // the board face stops a ball bouncing back up into it
+      if(b.st==='plane'&&b.y<BOARD().top+r){b.y=BOARD().top+r;b.vy=Math.abs(b.vy)*.3}
+      if(b.st==='plane'&&py<ry&&b.y>=ry&&Math.abs(b.x-S.hx)<rim-rc){b.st='in';if(main)score(b)}
+      if(b.st==='plane'&&b.y>ry+r*2.2){b.st='out';if(main)miss('Rim out')}
+      if(b.st==='in'){b.vx*=.92;b.x+=(S.hx-b.x)*.08;if(b.y<ry+r*2.4)b.vy=Math.min(b.vy,g*.18)}}// the net slows it
+  }
+  if(main&&(b.st==='fly'||b.st==='plane')){S.trail.push({x:b.x,y:b.y,s:SC(b.z)});if(S.trail.length>26)S.trail.shift()}}
+function step(dt){if(S.t>0){S.t-=dt;if(S.t<=0)S.t=0}
+  S.net=Math.max(0,S.net-dt*1.6);S.shake=Math.max(0,S.shake-dt);S.flash=Math.max(0,S.flash-dt);if(S.msg)S.msg.l-=dt;
+  S.pops.forEach(p=>{p.l-=dt*.9;p.y-=dt*36});S.pops=S.pops.filter(p=>p.l>0);
+  // the hoop starts sliding after 5 baskets and gets faster
+  const sp=S.made<5?0:Math.min(1.9,.55+(S.made-5)*.07);if(sp){S.ph+=dt*sp;S.hx=W/2+Math.sin(S.ph)*W*.2}
+  const b=S.ball;
+  if(b.st==='ready'){b.pop=Math.min(1,b.pop+dt*5);if(S.t<=0)return end()}
+  else if(b.st!=='done'){stepBall(b,dt,true);
+    // as soon as a shot is decided the next ball comes up; the old one keeps falling
+    if(b.st!=='fly'&&b.st!=='plane'){S.old.push(b);if(S.t<=0){S.ball={st:'done',x:0,y:0,z:0,pop:0};const g=gen;setTimeout(()=>{if(g===gen&&!S.over)end()},900)}else spawn()}}
+  S.old.forEach(o=>stepBall(o,dt,false));S.old=S.old.filter(o=>o.y<H+R0()*2&&o.t<4);
+  if(S.trail.length&&S.ball.st==='ready')S.trail.shift();
+  ui()}
+function score(b){const swish=!b.touch;S.made++;S.streak++;S.net=1;
+  let pts=swish?3:2;if(S.streak>=3)pts*=2;S.sc+=pts;if(swish)S.t=Math.min(TIME,S.t+1);S.flash=.35;
+  pop('+'+pts,S.hx,RY()-R0()*1.2,swish?'#E07A48':'#545032');
+  if(S.streak===3)S.msg={t:'On fire! 🔥',l:1.2};else if(swish)S.msg={t:'Swish!',l:.9};
+  AP.sfx.good();AP.vib(15);if(S.streak===3)AP.confetti(40)}
+function miss(t){S.streak=0;pop(t,S.hx,RY()-R0()*1.4,'#868570')}
+function end(){if(S.over)return;S.over=true;S.run=false;const g=gen;if(S.sc>best){best=S.sc;LS.s('bk_best',best)}ui();
+  setTimeout(()=>{if(g!==gen)return;const nb=S.sc>=best&&S.sc>0;if(nb){AP.sfx.win();AP.confetti(120)}else AP.sfx.lose();
+    $('eT').textContent=nb?'🏆 New best!':"⏱️ Time's up!";$('eM').textContent='Score '+S.sc+' · '+S.made+' baskets from '+S.shots+' shots. Best '+best+'.';$('end').classList.add('show')},500)}
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)}
+function draw(){cx.setTransform(dpr,0,0,dpr,0,0);
+  // wall with soft light beams
+  const gr=cx.createLinearGradient(0,0,0,FLOOR());gr.addColorStop(0,'#FBF3D2');gr.addColorStop(1,'#F4DDB8');cx.fillStyle=gr;cx.fillRect(0,0,W,FLOOR()+1);
+  cx.fillStyle='rgba(255,255,255,.28)';cx.beginPath();cx.moveTo(W*.08,0);cx.lineTo(W*.3,0);cx.lineTo(W*.62,FLOOR());cx.lineTo(W*.36,FLOOR());cx.fill();
+  cx.beginPath();cx.moveTo(W*.62,0);cx.lineTo(W*.72,0);cx.lineTo(W*.92,FLOOR());cx.lineTo(W*.8,FLOOR());cx.fill();
+  // floor in perspective
+  cx.fillStyle='#EDB880';cx.fillRect(0,FLOOR(),W,H-FLOOR());
+  cx.fillStyle='#F79A6B';cx.beginPath();cx.moveTo(W*.2,FLOOR()+H*.015);cx.lineTo(W*.8,FLOOR()+H*.015);cx.lineTo(W*1.02,H);cx.lineTo(-W*.02,H);cx.fill();
+  cx.strokeStyle='rgba(255,255,255,.8)';cx.lineWidth=3;cx.beginPath();cx.moveTo(W*.2,FLOOR()+H*.015);cx.lineTo(W*.8,FLOOR()+H*.015);cx.lineTo(W*1.02,H);cx.moveTo(W*.2,FLOOR()+H*.015);cx.lineTo(-W*.02,H);cx.stroke();
+  cx.beginPath();cx.ellipse(W/2,H*.9,W*.26,H*.05,0,Math.PI,0);cx.stroke();
+  if(!S)return;
+  const sh=S.shake?(Math.random()-.5)*5:0;cx.save();cx.translate(sh,0);
+  const ry=RY(),rim=RIM(),bd=BOARD(),r1=R1();
+  // balls that flew behind the board
+  S.old.concat([S.ball]).forEach(o=>{if(o.st==='behind')ball(o)});
+  // backboard
+  cx.fillStyle='rgba(84,80,50,.18)';rr(bd.x0+6,bd.top+8,bd.x1-bd.x0,bd.bot-bd.top,18);cx.fill();
+  cx.fillStyle='#545032';rr(bd.x0,bd.top,bd.x1-bd.x0,bd.bot-bd.top,18);cx.fill();
+  cx.fillStyle=S.flash>0?'#6E6A47':'#5F5B3B';rr(bd.x0+7,bd.top+7,bd.x1-bd.x0-14,bd.bot-bd.top-14,12);cx.fill();
+  // score on the board
+  cx.fillStyle='#FEF9D6';cx.font='800 '+Math.round((bd.bot-bd.top)*.34)+'px Poppins,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.sc,S.hx,bd.top+(bd.bot-bd.top)*.25);
+  // target square
+  const sw=rim*1.55,shh=(bd.bot-bd.top)*.36;cx.strokeStyle='#FFD587';cx.lineWidth=5;cx.strokeRect(S.hx-sw/2,ry-shh,sw,shh);
+  if(S.streak>=3){cx.fillStyle='#FFD587';cx.font='800 '+Math.round(shh*.5)+'px Poppins,sans-serif';cx.fillText('x2',S.hx,ry-shh*.5)}
+  // back half of the rim
+  cx.strokeStyle='#B8552A';cx.lineWidth=5;cx.beginPath();cx.ellipse(S.hx,ry,rim,rim*.2,0,Math.PI,0);cx.stroke();
+  // ball at the hoop (between back and front of the rim)
+  S.old.concat([S.ball]).forEach(o=>{if(o.st==='plane'||o.st==='in'||o.st==='out')ball(o)});
+  // net
+  const nw=S.net,sway=Math.sin(nw*18)*nw*6,nh=rim*1.15+nw*rim*.25;cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=2;
+  for(let i=0;i<=7;i++){const t=i/7,x0=S.hx-rim+2*rim*t,x1=S.hx-rim*.58+1.16*rim*t+sway;cx.beginPath();cx.moveTo(x0,ry);cx.lineTo(x1,ry+nh);cx.stroke()}
+  for(let j=1;j<=3;j++){const y=ry+nh*j/3.2,k=1-j*.13;cx.beginPath();cx.moveTo(S.hx-rim*k+sway*j/3,y);cx.lineTo(S.hx+rim*k+sway*j/3,y);cx.stroke()}
+  // front half of the rim
+  cx.strokeStyle='#E07A48';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.ellipse(S.hx,ry,rim,rim*.2,0,0,Math.PI);cx.stroke();
+  cx.fillStyle='#E07A48';[-1,1].forEach(s=>{cx.beginPath();cx.arc(S.hx+s*rim,ry,RC()+1,0,7);cx.fill()});
+  // trail of the shot, so you can see where it went
+  S.trail.forEach((t,i)=>{const a=i/S.trail.length;cx.fillStyle='rgba(255,255,255,'+(a*.55)+')';cx.beginPath();cx.arc(t.x,t.y,R0()*t.s*.42*a+1,0,7);cx.fill()});
+  // flying balls and the ball in your hand are in front of everything
+  S.old.concat([S.ball]).forEach(o=>{if(o.st==='fly'||o.st==='short'||o.st==='ready')ball(o)});
+  cx.restore();
+  // swipe guide
+  if(S.drag&&S.drag.length>1){const a=S.drag[0],z=S.drag[S.drag.length-1],b=S.ball;const L=Math.max(0,a.y-z.y),pw=L/(H*.28);
+    cx.strokeStyle='rgba(84,80,50,.4)';cx.lineWidth=5;cx.lineCap='round';cx.setLineDash([2,12]);cx.beginPath();cx.moveTo(b.x,b.y-R0());const sl=(z.x-a.x)/Math.max(1,L);cx.lineTo(b.x+sl*Math.min(L,H*.3),b.y-R0()-Math.min(L,H*.3));cx.stroke();cx.setLineDash([])}
+  if(S.ball.st==='ready'&&!S.drag&&S.shots<2&&!S.over){const p=(performance.now()/1100)%1;cx.globalAlpha=1-p;cx.fillStyle='#545032';cx.font='700 15px Poppins,sans-serif';cx.textAlign='center';cx.fillText('Swipe up to shoot',W/2,Y0()-R0()*1.5-p*14);
+    cx.font=Math.round(R0()*.7)+'px serif';cx.fillText('👆',W/2+R0()*.2,Y0()+R0()*1.4-p*R0()*1.2);cx.globalAlpha=1}
+  S.pops.forEach(p=>{cx.globalAlpha=Math.min(1,p.l*2);cx.font='800 26px Poppins,sans-serif';cx.textAlign='center';cx.lineWidth=6;cx.strokeStyle='#fff';cx.strokeText(p.t,p.x,p.y);cx.fillStyle=p.c;cx.fillText(p.t,p.x,p.y);cx.globalAlpha=1});
+  if(S.msg&&S.msg.l>0){cx.save();cx.globalAlpha=Math.min(1,S.msg.l*2);cx.font='800 36px Poppins,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=8;cx.strokeStyle='#fff';cx.strokeText(S.msg.t,W/2,H*.56);cx.fillStyle='#E07A48';cx.fillText(S.msg.t,W/2,H*.56);cx.restore()}
+  if(S.t<=5&&S.t>0&&!S.over){cx.fillStyle='rgba(226,97,75,'+(.1+.07*Math.sin(performance.now()/90))+')';cx.fillRect(0,0,W,H)}
+}
+function ball(b){if(b.st==='none'||b.st==='done')return;const s=SC(b.z)*(b.st==='ready'?(.6+.4*b.pop):1),r=R0()*s;
+  // shadow on the floor: it moves back with the ball
+  const fy=Y0()+R0()*.95+(FLOOR()+H*.03-(Y0()+R0()*.95))*Math.min(1,b.z),hgt=Math.max(0,fy-b.y);
+  cx.fillStyle='rgba(84,50,20,'+Math.max(.05,.28-hgt/H*.35)+')';cx.beginPath();cx.ellipse(b.x,fy,r*(1-Math.min(.5,hgt/H)),r*.28,0,0,7);cx.fill();
+  cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);
+  const g=cx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);g.addColorStop(0,'#FFB27A');g.addColorStop(.7,'#EE7A3E');g.addColorStop(1,'#D8622C');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
+  cx.strokeStyle='#5A2B16';cx.lineWidth=Math.max(1.4,r*.075);cx.beginPath();cx.moveTo(-r,0);cx.lineTo(r,0);cx.moveTo(0,-r);cx.lineTo(0,r);cx.stroke();
+  cx.beginPath();cx.arc(-r*1.3,0,r*.9,-.85,.85);cx.stroke();cx.beginPath();cx.arc(r*1.3,0,r*.9,Math.PI-.85,Math.PI+.85);cx.stroke();
+  cx.restore();cx.strokeStyle='rgba(90,43,22,.35)';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,r,0,7);cx.stroke()}
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(S&&S.run&&!S.over&&dt>0)step(dt);draw();requestAnimationFrame(loop)}
+function begin(){$('menu').classList.remove('show');$('end').classList.remove('show');fit();newGame()}
+$('go').addEventListener('click',begin);$('again').addEventListener('click',begin);
+$('rs').addEventListener('click',()=>{if(!$('menu').classList.contains('show'))begin()});
+document.addEventListener('visibilitychange',()=>{if(S&&!S.over)S.run=!document.hidden});
+addEventListener('resize',fit);
+$('bs').textContent=best;fit();requestAnimationFrame(loop);
+window.__BK={get S(){return S},step,throwBall,RY,RIM,R0,Y0};
+
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
